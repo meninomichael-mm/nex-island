@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Claude Island · Temas</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #15171c; color: #e8ebf0; font-family: "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #9aa4b2; margin: 0 0 20px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 120px repeat(6, 150px); gap: 12px; align-items: center; }
+  .col-h { font-size: 12px; color: #9aa4b2; text-align: center; }
+  .row-h { font-size: 14px; font-weight: 600; }
+  .row-h small { display: block; font-weight: 400; color: #9aa4b2; font-size: 11px; }
+
+  .card { --eye: #7ef9ff; --glow: rgba(126, 249, 255, .55); position: relative; height: 120px; border-radius: 30px; background: #000; overflow: hidden; display: grid; place-items: center; }
+  .face { position: relative; width: 70px; height: 50px; display: flex; gap: 14px; justify-content: center; align-items: center; margin-top: 10px; }
+  .eye { position: relative; display: block; width: 14px; height: 30px; border-radius: 8px; background: var(--eye); box-shadow: 0 0 10px var(--glow), 0 0 22px var(--glow); transition: all .3s; }
+  .mouth { position: absolute; bottom: -12px; left: 50%; width: 14px; height: 6px; margin-left: -7px; border-bottom: 3px solid var(--eye); border-radius: 0 0 10px 10px; opacity: .9; }
+  .ear, .hat, .fx, .zz { display: none; }
+  .zz { position: absolute; right: -16px; top: -12px; color: var(--eye); font-size: 12px; font-weight: 700; animation: zz 2.4s ease-in-out infinite; }
+  @keyframes zz { 0% { transform: translate(0, 6px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translate(6px, -10px); opacity: 0; } }
+  @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.1); } }
+  @keyframes look { 0%, 100% { transform: translate(-5px, -5px); } 50% { transform: translate(5px, -5px); } }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 8px var(--glow), 0 0 16px var(--glow); } 50% { box-shadow: 0 0 16px var(--glow), 0 0 34px var(--glow); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Clássico */
+  .t-classic.s-idle .eye { animation: blink 4s infinite; }
+  .t-classic.s-idle .mouth { opacity: 0; }
+  .t-classic.s-thinking .eye { height: 22px; }
+  .t-classic.s-thinking .face { animation: look 2.6s ease-in-out infinite; }
+  .t-classic.s-thinking .mouth { width: 8px; margin-left: -4px; height: 0; border-radius: 0; border-bottom-width: 2px; }
+  .t-classic.s-happy .eye { background: transparent; box-shadow: none; width: 18px; height: 14px; border: 4px solid var(--eye); border-color: var(--eye) transparent transparent; border-radius: 50% 50% 0 0; filter: drop-shadow(0 0 5px var(--glow)); }
+  .t-classic.s-happy .face { animation: bounce 1.2s ease-in-out infinite; }
+  .t-classic.s-happy .mouth { width: 20px; margin-left: -10px; height: 9px; }
+  .t-classic.s-surprised { --eye: #ffd27a; --glow: rgba(255, 200, 90, .6); }
+  .t-classic.s-surprised .eye { width: 22px; height: 26px; border-radius: 50%; animation: pulse 1.2s infinite; }
+  .t-classic.s-surprised .mouth { width: 8px; height: 8px; margin-left: -4px; border: 3px solid var(--eye); border-radius: 50%; }
+  .t-classic.s-error { --eye: #ff6b6b; --glow: rgba(255, 90, 90, .6); }
+  .t-classic.s-error .eye { width: 16px; height: 20px; border-radius: 4px 4px 10px 10px; }
+  .t-classic.s-error .eye.a { transform: translateY(5px) rotate(18deg); }
+  .t-classic.s-error .eye.b { transform: translateY(5px) rotate(-18deg); }
+  .t-classic.s-error .mouth { transform: rotate(180deg); bottom: -16px; }
+  .t-classic.s-sleeping .eye { width: 16px; height: 4px; border-radius: 3px; opacity: .6; transform: translateY(6px); }
+  .t-classic.s-sleeping .mouth { opacity: 0; }
+  .t-classic.s-sleeping .zz { display: block; }
+
+  /* Natal */
+  .t-xmas { --eye: #fff1c9; --glow: rgba(255, 220, 150, .55); background: radial-gradient(120% 90% at 50% 120%, #1d0b0e, #000 70%); }
+  .t-xmas .hat { display: block; position: absolute; top: -30px; left: 6px; width: 46px; height: 30px; transform-origin: 30% 100%; animation: sway 3s ease-in-out infinite; z-index: 2; }
+  .t-xmas .hat::before { content: ""; position: absolute; inset: 0 0 6px 0; background: linear-gradient(160deg, #ff4258, #b5162b); clip-path: polygon(0 100%, 100% 100%, 80% 0); }
+  .t-xmas .hat::after { content: ""; position: absolute; inset: -4px -3px 0 -3px; background: radial-gradient(circle at 80% 4px, #fff 5px, transparent 5.5px), linear-gradient(#fff, #fff) bottom / 100% 8px no-repeat; border-radius: 4px; }
+  @keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(4deg); } }
+  .t-xmas .fx { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .t-xmas.s-idle .eye { width: 16px; height: 22px; border-radius: 50%; animation: blink 4s infinite; }
+  .t-xmas.s-idle .mouth { opacity: 0; }
+  .t-xmas.s-thinking .eye { background: none; box-shadow: none; width: 22px; height: 22px; color: #cdeeff; font-size: 22px; line-height: 22px; text-align: center; text-shadow: 0 0 8px #9fdcff; animation: spin 3s linear infinite; }
+  .t-xmas.s-thinking .eye::before { content: "❄"; }
+  .t-xmas.s-thinking .mouth { opacity: 0; }
+  .t-xmas.s-thinking .fx { background-image: radial-gradient(#fff 1.2px, transparent 1.8px), radial-gradient(#fff 1px, transparent 1.6px); background-size: 26px 26px, 17px 17px; background-position: 0 0, 9px 5px; opacity: .45; animation: snow 3s linear infinite; }
+  @keyframes snow { to { background-position: 0 26px, 9px 22px; } }
+  .t-xmas.s-happy { --eye: #ffd27a; --glow: rgba(255, 210, 120, .6); }
+  .t-xmas.s-happy .eye { background: transparent; box-shadow: none; width: 18px; height: 14px; border: 4px solid var(--eye); border-color: var(--eye) transparent transparent; border-radius: 50% 50% 0 0; filter: drop-shadow(0 0 5px var(--glow)); }
+  .t-xmas.s-happy .face { animation: bounce .8s ease-in-out infinite; }
+  .t-xmas.s-happy .mouth { width: 20px; margin-left: -10px; height: 9px; }
+  .t-xmas.s-happy .fx::before, .t-xmas.s-happy .fx::after { content: "✦"; position: absolute; color: #ffd27a; text-shadow: 0 0 6px #ffd27a; animation: twinkle 1.4s ease-in-out infinite; }
+  .t-xmas.s-happy .fx::before { left: 22px; top: 26px; font-size: 12px; }
+  .t-xmas.s-happy .fx::after { right: 24px; top: 40px; font-size: 9px; animation-delay: .7s; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+  .t-xmas.s-surprised { --glow: rgba(255, 70, 90, .6); }
+  .t-xmas.s-surprised .eye { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 3px, #ff4258 4px, #a3122a); animation: pulse 1.2s infinite; }
+  .t-xmas.s-surprised .eye::before { content: ""; position: absolute; left: 7px; top: -5px; width: 8px; height: 5px; border-radius: 2px; background: #e9c46a; }
+  .t-xmas.s-surprised .mouth { width: 8px; height: 8px; margin-left: -4px; border: 3px solid var(--eye); border-radius: 50%; }
+  .t-xmas.s-error { --eye: #ff6b6b; --glow: rgba(255, 90, 90, .6); }
+  .t-xmas.s-error .eye { background: none; box-shadow: none; width: 20px; height: 20px; color: var(--eye); font: 700 20px/20px "Segoe UI Symbol"; text-align: center; text-shadow: 0 0 8px var(--glow); }
+  .t-xmas.s-error .eye::before { content: "✕"; }
+  .t-xmas.s-error .hat { animation: none; transform: rotate(-28deg) translate(-4px, 8px); }
+  .t-xmas.s-error .mouth { transform: rotate(180deg); bottom: -16px; }
+  .t-xmas.s-sleeping .eye { width: 16px; height: 4px; border-radius: 3px; opacity: .6; transform: translateY(6px); }
+  .t-xmas.s-sleeping .hat { animation: none; transform: rotate(32deg) translate(10px, 6px); }
+  .t-xmas.s-sleeping .mouth { opacity: 0; }
+  .t-xmas.s-sleeping .zz { display: block; color: #cdeeff; }
+  .t-xmas.s-sleeping .zz::before { content: "❄ "; }
+
+  /* Pixel retrô */
+  .t-pixel { --eye: #7dff6b; --glow: rgba(125, 255, 107, .45); font-family: Consolas, monospace; }
+  .t-pixel .fx { display: block; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .35) 0 1px, transparent 1px 3px); pointer-events: none; }
+  .t-pixel .eye { width: 12px; height: 12px; border-radius: 0; box-shadow: 0 0 8px var(--glow); }
+  .t-pixel .mouth { border-radius: 0; width: 12px; margin-left: -6px; height: 0; border-bottom-width: 4px; bottom: -8px; }
+  .t-pixel.s-idle .eye { animation: pxblink 4s steps(1) infinite; }
+  .t-pixel.s-idle .mouth { opacity: 0; }
+  @keyframes pxblink { 0%, 100% { height: 12px; } 92% { height: 4px; } 96% { height: 12px; } }
+  .t-pixel.s-thinking .eye { width: 8px; height: 8px; animation: scan 1.2s steps(4) infinite alternate; }
+  .t-pixel.s-thinking .mouth { opacity: 0; }
+  .t-pixel.s-thinking .face::after { content: "..."; position: absolute; bottom: -14px; color: var(--eye); font-size: 14px; letter-spacing: 2px; animation: dots 1.2s steps(4) infinite; width: 0; overflow: hidden; left: 26px; }
+  @keyframes scan { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+  @keyframes dots { to { width: 24px; } }
+  .t-pixel.s-happy .eye { width: 4px; height: 4px; background: transparent; box-shadow: 0 8px var(--eye), 4px 4px var(--eye), 8px 0 var(--eye), 12px 4px var(--eye), 16px 8px var(--eye); margin-right: 12px; animation: pxbounce .8s steps(2) infinite; }
+  .t-pixel.s-happy .mouth { width: 16px; margin-left: -8px; }
+  @keyframes pxbounce { 50% { transform: translateY(-4px); } }
+  .t-pixel.s-surprised { --eye: #ffd24a; --glow: rgba(255, 210, 74, .5); }
+  .t-pixel.s-surprised .eye { width: 18px; height: 18px; background: transparent; border: 4px solid var(--eye); box-shadow: 0 0 8px var(--glow); animation: pxflash .8s steps(1) infinite; }
+  .t-pixel.s-surprised .mouth { width: 8px; margin-left: -4px; height: 8px; border: 4px solid var(--eye); }
+  @keyframes pxflash { 50% { border-color: transparent; } }
+  .t-pixel.s-error { --eye: #ff5a5a; --glow: rgba(255, 90, 90, .5); }
+  .t-pixel.s-error .eye { width: 4px; height: 4px; background: var(--eye); box-shadow: 8px 0 var(--eye), 4px 4px var(--eye), 0 8px var(--eye), 8px 8px var(--eye); margin-right: 8px; }
+  .t-pixel.s-error .face { animation: glitch 1.6s steps(1) infinite; }
+  @keyframes glitch { 0%, 100% { transform: none; } 10% { transform: translateX(3px); } 12% { transform: translateX(-3px); } 14% { transform: none; } 60% { transform: translateY(2px); } 62% { transform: none; } }
+  .t-pixel.s-sleeping .eye { width: 14px; height: 4px; opacity: .6; transform: translateY(6px); }
+  .t-pixel.s-sleeping .mouth { opacity: 0; }
+  .t-pixel.s-sleeping .zz { display: block; animation: pxz 2.4s steps(4) infinite; }
+  @keyframes pxz { 0% { transform: translate(0, 6px); opacity: 1; } 100% { transform: translate(8px, -10px); opacity: 0; } }
+
+  /* Gatinho */
+  .t-cat { --eye: #c9ff7a; --glow: rgba(200, 255, 120, .5); }
+  .t-cat .ear { display: block; position: absolute; top: -20px; width: 22px; height: 18px; background: var(--eye); clip-path: polygon(0 100%, 50% 0, 100% 100%); opacity: .85; transform-origin: 50% 100%; transition: transform .3s; }
+  .t-cat .ear::after { content: ""; position: absolute; inset: 5px 5px 0; background: #000; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+  .t-cat .ear.l { left: 4px; transform: rotate(-12deg); }
+  .t-cat .ear.r { right: 4px; transform: rotate(12deg); }
+  .t-cat .eye { width: 16px; height: 22px; border-radius: 50% / 50%; }
+  .t-cat .eye::after { content: ""; position: absolute; left: 50%; top: 3px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: #10200a; transition: all .3s; }
+  .t-cat .mouth { display: none; }
+  .t-cat .face::before, .t-cat .face::after { content: ""; position: absolute; top: 24px; width: 14px; height: 6px; border-top: 1.5px solid var(--eye); border-bottom: 1.5px solid var(--eye); opacity: .6; }
+  .t-cat .face::before { left: -14px; }
+  .t-cat .face::after { right: -14px; }
+  .t-cat.s-idle .eye { animation: blink 5s infinite; }
+  .t-cat.s-thinking .eye::after { animation: pupils 2.4s ease-in-out infinite; }
+  .t-cat.s-thinking .ear.r { animation: twitch 2.4s ease-in-out infinite; }
+  @keyframes pupils { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+  @keyframes twitch { 0%, 70%, 100% { transform: rotate(12deg); } 75% { transform: rotate(30deg); } 80% { transform: rotate(12deg); } }
+  .t-cat.s-happy .eye { background: transparent; box-shadow: none; width: 18px; height: 14px; border: 4px solid var(--eye); border-color: var(--eye) transparent transparent; border-radius: 50% 50% 0 0; filter: drop-shadow(0 0 5px var(--glow)); }
+  .t-cat.s-happy .eye::after { display: none; }
+  .t-cat.s-happy .face { animation: purr .12s linear infinite; }
+  @keyframes purr { 50% { transform: translateX(.8px); } }
+  .t-cat.s-surprised { --eye: #ffd27a; --glow: rgba(255, 200, 90, .6); }
+  .t-cat.s-surprised .eye { width: 20px; height: 22px; animation: pulse 1.2s infinite; }
+  .t-cat.s-surprised .eye::after { width: 11px; height: 11px; top: 5px; margin-left: -5.5px; border-radius: 50%; }
+  .t-cat.s-surprised .ear.l { transform: rotate(-4deg) scale(1.15); }
+  .t-cat.s-surprised .ear.r { transform: rotate(4deg) scale(1.15); }
+  .t-cat.s-error { --eye: #ff6b6b; --glow: rgba(255, 90, 90, .6); }
+  .t-cat.s-error .eye { height: 16px; transform: translateY(4px); }
+  .t-cat.s-error .eye.a { border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%; transform: translateY(4px) rotate(14deg); }
+  .t-cat.s-error .eye.b { border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%; transform: translateY(4px) rotate(-14deg); }
+  .t-cat.s-error .eye::after { width: 2px; height: 10px; top: 3px; }
+  .t-cat.s-error .ear.l { transform: rotate(-62deg) translate(-2px, 6px); }
+  .t-cat.s-error .ear.r { transform: rotate(62deg) translate(2px, 6px); }
+  .t-cat.s-sleeping .eye { background: transparent; box-shadow: none; width: 16px; height: 10px; border: 3px solid var(--eye); border-color: transparent transparent var(--eye); border-radius: 0 0 50% 50%; opacity: .7; }
+  .t-cat.s-sleeping .eye::after { display: none; }
+  .t-cat.s-sleeping .ear.l { transform: rotate(-30deg) translateY(4px); }
+  .t-cat.s-sleeping .ear.r { transform: rotate(30deg) translateY(4px); }
+  .t-cat.s-sleeping .zz { display: block; }
+</style>
+</head>
+<body>
+<h1>Temas de expressão</h1>
+<p class="sub">Cada tema tem as 6 expressões. Na aba Personalizar, cada expressão escolhe o seu tema.</p>
+<div class="grid" id="grid"></div>
+<script>
+  const themes = [
+    ['classic', 'Clássico', 'o atual'],
+    ['xmas', 'Natal', 'gorro, neve e enfeites'],
+    ['pixel', 'Pixel retrô', 'blocos e quadro a quadro'],
+    ['cat', 'Gatinho', 'orelhas e pupilas'],
+  ];
+  const states = [
+    ['idle', 'Ocioso'],
+    ['thinking', 'Pensando'],
+    ['happy', 'Pronto'],
+    ['surprised', 'Precisa de você'],
+    ['error', 'Erro'],
+    ['sleeping', 'Dormindo'],
+  ];
+  const grid = document.getElementById('grid');
+  grid.insertAdjacentHTML('beforeend', '<div></div>' + states.map(([, l]) => `<div class="col-h">${l}</div>`).join(''));
+  for (const [t, name, hint] of themes) {
+    grid.insertAdjacentHTML('beforeend', `<div class="row-h">${name}<small>${hint}</small></div>`);
+    for (const [s] of states) {
+      grid.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card t-${t} s-${s}"><i class="fx"></i><div class="face"><i class="ear l"></i><i class="ear r"></i><i class="hat"></i>` +
+          `<i class="eye a"></i><i class="eye b"></i><i class="mouth"></i><span class="zz">z</span></div></div>`,
+      );
+    }
+  }
+</script>
+</body>
+</html>
