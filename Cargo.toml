@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["crates/island-core", "src-tauri"]
+default-members = ["crates/island-core"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

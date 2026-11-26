@@ -1,0 +1,76 @@
+.island.t-xmas { --eye: #fff1c9; --glow: rgba(255, 220, 150, .55); }
+.island.t-xmas .hat {
+  display: block; top: -30px; left: 4px; width: 46px; height: 30px;
+  transform-origin: 30% 100%; animation: xmas-sway 3s ease-in-out infinite; z-index: 2;
+}
+.island.t-xmas .hat::before {
+  content: ""; position: absolute; inset: 0 0 6px 0;
+  background: linear-gradient(160deg, #ff4258, #b5162b); clip-path: polygon(0 100%, 100% 100%, 80% 0);
+}
+.island.t-xmas .hat::after {
+  content: ""; position: absolute; inset: -4px -3px 0 -3px; border-radius: 4px;
+  background: radial-gradient(circle at 80% 4px, #fff 5px, transparent 5.5px), linear-gradient(#fff, #fff) bottom / 100% 8px no-repeat;
+}
+@keyframes xmas-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(4deg); } }
+.island.t-xmas.minimal .hat, .island.t-xmas.compact .hat { top: -6px; left: 13px; width: 30px; height: 17px; }
+
+.island.t-xmas.s-idle .eye { width: 16px; height: 22px; border-radius: 50%; }
+.island.t-xmas.s-idle .mouth, .island.t-xmas.s-sleeping .mouth { opacity: 0; }
+
+.island.t-xmas.s-thinking .eye {
+  background: none; box-shadow: none; width: 22px; height: 22px; border-radius: 0;
+  color: #cdeeff; font: 22px/22px "Segoe UI Symbol", sans-serif; text-align: center;
+  text-shadow: 0 0 8px #9fdcff; animation: xmas-spin 3s linear infinite;
+}
+.island.t-xmas.s-thinking .eye::before { content: "❄"; }
+.island.t-xmas.s-thinking.blink .eye { transform: none !important; }
+.island.t-xmas.s-thinking .mouth { opacity: 0; }
+.island.t-xmas.s-thinking {
+  background-color: #000;
+  background-image: radial-gradient(rgba(255, 255, 255, .4) 1.2px, transparent 1.8px), radial-gradient(rgba(255, 255, 255, .3) 1px, transparent 1.6px);
+  background-size: 26px 26px, 17px 17px; background-position: 0 0, 9px 5px;
+  animation: xmas-snow 3s linear infinite;
+}
+@keyframes xmas-spin { to { transform: rotate(360deg); } }
+@keyframes xmas-snow { to { background-position: 0 26px, 9px 22px; } }
+
+.island.t-xmas.s-happy { --eye: #ffd27a; --glow: rgba(255, 210, 120, .6); }
+.island.t-xmas.s-happy .eye {
+  background: transparent; box-shadow: none; width: 18px; height: 14px; border-radius: 50% 50% 0 0;
+  border: 4px solid var(--eye); border-color: var(--eye) transparent transparent; filter: drop-shadow(0 0 5px var(--glow));
+}
+.island.t-xmas.s-happy .face-inner { animation: xmas-bounce .8s ease-in-out infinite; }
+.island.t-xmas.s-happy .mouth { width: 20px; margin-left: -10px; height: 9px; }
+.island.t-xmas.s-happy > .fx { display: block; }
+.island.t-xmas.s-happy > .fx::before, .island.t-xmas.s-happy > .fx::after {
+  content: "✦"; position: absolute; color: #ffd27a; text-shadow: 0 0 6px #ffd27a; animation: xmas-twinkle 1.4s ease-in-out infinite;
+}
+.island.t-xmas.s-happy > .fx::before { left: 12px; top: 6px; font-size: 11px; }
+.island.t-xmas.s-happy > .fx::after { right: 18px; bottom: 6px; font-size: 9px; animation-delay: .7s; }
+@keyframes xmas-bounce { 0%, 100% { transform: scale(var(--s)) translateY(0); } 40% { transform: scale(var(--s)) translateY(-6px); } }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+
+.island.t-xmas.s-surprised { --glow: rgba(255, 70, 90, .6); }
+.island.t-xmas.s-surprised .eye {
+  position: relative; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 0 3px, #ff4258 4px, #a3122a);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.island.t-xmas.s-surprised .eye::before {
+  content: ""; position: absolute; left: 7px; top: -5px; width: 8px; height: 5px; border-radius: 2px; background: #e9c46a;
+}
+.island.t-xmas.s-surprised .mouth { width: 8px; height: 8px; margin-left: -4px; border: 3px solid var(--eye); border-radius: 50%; }
+
+.island.t-xmas.s-error { --eye: #ff6b6b; --glow: rgba(255, 90, 90, .6); }
+.island.t-xmas.s-error .eye {
+  background: none; box-shadow: none; width: 20px; height: 20px; border-radius: 0;
+  color: var(--eye); font: 700 20px/20px "Segoe UI Symbol", sans-serif; text-align: center; text-shadow: 0 0 8px var(--glow);
+}
+.island.t-xmas.s-error .eye::before { content: "✕"; }
+.island.t-xmas.s-error .hat { animation: none; transform: rotate(-28deg) translate(-4px, 8px); }
+.island.t-xmas.s-error .mouth { transform: rotate(180deg); bottom: -16px; }
+
+.island.t-xmas.s-sleeping .eye { width: 16px; height: 4px; border-radius: 3px; opacity: .6; transform: translateY(6px); }
+.island.t-xmas.s-sleeping .hat { animation: none; transform: rotate(32deg) translate(10px, 6px); }
+.island.t-xmas.s-sleeping .zz { color: #cdeeff; animation: zz 2.4s ease-in-out infinite; }
+.island.t-xmas.s-sleeping .zz::before { content: "❄ "; }

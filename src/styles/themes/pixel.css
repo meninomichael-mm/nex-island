@@ -1,0 +1,46 @@
+.island.t-pixel { --eye: #7dff6b; --glow: rgba(125, 255, 107, .45); }
+.island.t-pixel > .fx {
+  display: block; z-index: 2;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .35) 0 1px, transparent 1px 3px);
+}
+.island.t-pixel .eye { width: 12px; height: 12px; border-radius: 0; box-shadow: 0 0 8px var(--glow); transition: none; }
+.island.t-pixel .mouth { border-radius: 0; width: 12px; margin-left: -6px; height: 0; border-bottom-width: 4px; bottom: -8px; transition: none; }
+
+.island.t-pixel.s-idle .eye { animation: pixel-blink 4s steps(1) infinite; }
+.island.t-pixel.s-idle .mouth, .island.t-pixel.s-thinking .mouth, .island.t-pixel.s-sleeping .mouth { opacity: 0; }
+@keyframes pixel-blink { 0%, 100% { height: 12px; } 92% { height: 4px; } 96% { height: 12px; } }
+
+.island.t-pixel.s-thinking .eye { width: 8px; height: 8px; animation: pixel-scan 1.2s steps(4) infinite alternate; }
+@keyframes pixel-scan { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+
+.island.t-pixel.s-happy .eye {
+  width: 4px; height: 4px; background: transparent; margin-right: 12px;
+  box-shadow: 0 8px var(--eye), 4px 4px var(--eye), 8px 0 var(--eye), 12px 4px var(--eye), 16px 8px var(--eye);
+}
+.island.t-pixel.s-happy .face-inner { animation: pixel-bounce .8s steps(2) infinite; }
+.island.t-pixel.s-happy .mouth { width: 16px; margin-left: -8px; }
+@keyframes pixel-bounce { 0%, 100% { transform: scale(var(--s)); } 50% { transform: scale(var(--s)) translateY(-4px); } }
+
+.island.t-pixel.s-surprised { --eye: #ffd24a; --glow: rgba(255, 210, 74, .5); }
+.island.t-pixel.s-surprised .eye {
+  width: 18px; height: 18px; background: transparent; border: 4px solid var(--eye); animation: pixel-flash .8s steps(1) infinite;
+}
+.island.t-pixel.s-surprised .mouth { width: 8px; margin-left: -4px; height: 8px; border: 4px solid var(--eye); }
+@keyframes pixel-flash { 50% { border-color: transparent; } }
+
+.island.t-pixel.s-error { --eye: #ff5a5a; --glow: rgba(255, 90, 90, .5); }
+.island.t-pixel.s-error .eye {
+  width: 4px; height: 4px; margin-right: 8px;
+  box-shadow: 8px 0 var(--eye), 4px 4px var(--eye), 0 8px var(--eye), 8px 8px var(--eye);
+}
+.island.t-pixel.s-error .face-inner { animation: pixel-glitch 1.6s steps(1) infinite; }
+@keyframes pixel-glitch {
+  0%, 14%, 62%, 100% { transform: scale(var(--s)); }
+  10% { transform: scale(var(--s)) translateX(3px); }
+  12% { transform: scale(var(--s)) translateX(-3px); }
+  60% { transform: scale(var(--s)) translateY(2px); }
+}
+
+.island.t-pixel.s-sleeping .eye { width: 14px; height: 4px; opacity: .6; transform: translateY(6px); }
+.island.t-pixel.s-sleeping .zz { font-family: Consolas, monospace; animation: pixel-z 2.4s steps(4) infinite; }
+@keyframes pixel-z { 0% { transform: translate(0, 6px); opacity: 1; } 100% { transform: translate(8px, -10px); opacity: 0; } }

@@ -1,0 +1,60 @@
+.island.t-cat { --eye: #c9ff7a; --glow: rgba(200, 255, 120, .5); }
+.island.t-cat .head {
+  display: block; top: -22px; width: 22px; height: 18px; background: var(--eye); opacity: .85;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%); transform-origin: 50% 100%; transition: transform .3s;
+}
+.island.t-cat .head::after {
+  content: ""; position: absolute; inset: 5px 5px 0; background: #000; clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.island.t-cat .head-l { left: -3px; transform: rotate(-12deg); }
+.island.t-cat .head-r { right: -3px; transform: rotate(12deg); }
+.island.t-cat.minimal .head, .island.t-cat.compact .head { top: -9px; width: 16px; height: 11px; }
+.island.t-cat.minimal .head::after, .island.t-cat.compact .head::after { inset: 4px 4px 0; }
+.island.t-cat .mouth { display: none; }
+.island.t-cat .face-inner::before, .island.t-cat .face-inner::after {
+  content: ""; position: absolute; top: 19px; width: 14px; height: 6px; opacity: .6;
+  border-top: 1.5px solid var(--eye); border-bottom: 1.5px solid var(--eye);
+}
+.island.t-cat .face-inner::before { left: -14px; }
+.island.t-cat .face-inner::after { right: -14px; }
+.island.t-cat .eye { position: relative; width: 16px; height: 22px; border-radius: 50%; }
+.island.t-cat .eye::after {
+  content: ""; position: absolute; left: 50%; top: 3px; width: 3px; height: 16px; margin-left: -1.5px;
+  border-radius: 2px; background: #10200a; transition: all .3s;
+}
+
+.island.t-cat.s-thinking .eye::after { animation: cat-pupils 2.4s ease-in-out infinite; }
+.island.t-cat.s-thinking .head-r { animation: cat-twitch 2.4s ease-in-out infinite; }
+@keyframes cat-pupils { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes cat-twitch { 0%, 70%, 100% { transform: rotate(12deg); } 75% { transform: rotate(30deg); } 80% { transform: rotate(12deg); } }
+
+.island.t-cat.s-happy .eye {
+  background: transparent; box-shadow: none; width: 18px; height: 14px; border-radius: 50% 50% 0 0;
+  border: 4px solid var(--eye); border-color: var(--eye) transparent transparent; filter: drop-shadow(0 0 5px var(--glow));
+}
+.island.t-cat.s-happy .eye::after { display: none; }
+.island.t-cat.s-happy .face-inner { animation: cat-purr .12s linear infinite; }
+@keyframes cat-purr { 0%, 100% { transform: scale(var(--s)); } 50% { transform: scale(var(--s)) translateX(.8px); } }
+
+.island.t-cat.s-surprised { --eye: #ffd27a; --glow: rgba(255, 200, 90, .6); }
+.island.t-cat.s-surprised .eye { width: 20px; height: 22px; animation: pulse 1.2s ease-in-out infinite; }
+.island.t-cat.s-surprised .eye::after { width: 11px; height: 11px; top: 5px; margin-left: -5.5px; border-radius: 50%; }
+.island.t-cat.s-surprised .head-l { transform: rotate(-4deg) scale(1.15); }
+.island.t-cat.s-surprised .head-r { transform: rotate(4deg) scale(1.15); }
+
+.island.t-cat.s-error { --eye: #ff6b6b; --glow: rgba(255, 90, 90, .6); }
+.island.t-cat.s-error .eye { height: 16px; border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%; }
+.island.t-cat.s-error .eye:first-child { transform: translateY(4px) rotate(14deg); }
+.island.t-cat.s-error .eye:nth-child(2) { transform: translateY(4px) rotate(-14deg); }
+.island.t-cat.s-error .eye::after { width: 2px; height: 10px; top: 3px; margin-left: -1px; }
+.island.t-cat.s-error .head-l { transform: rotate(-62deg) translate(-2px, 6px); }
+.island.t-cat.s-error .head-r { transform: rotate(62deg) translate(2px, 6px); }
+
+.island.t-cat.s-sleeping .eye {
+  background: transparent; box-shadow: none; width: 16px; height: 10px; opacity: .7;
+  border: 3px solid var(--eye); border-color: transparent transparent var(--eye); border-radius: 0 0 50% 50%;
+}
+.island.t-cat.s-sleeping .eye::after { display: none; }
+.island.t-cat.s-sleeping .head-l { transform: rotate(-30deg) translateY(4px); }
+.island.t-cat.s-sleeping .head-r { transform: rotate(30deg) translateY(4px); }
+.island.t-cat.s-sleeping .zz { animation: zz 2.4s ease-in-out infinite; }

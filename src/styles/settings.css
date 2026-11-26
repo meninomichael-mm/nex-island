@@ -1,0 +1,70 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1c2026;
+  --muted: #5d6673;
+  --line: #e2e5ea;
+  --accent: #0aa6b0;
+  --error: #c0392b;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --card: #1a1d22;
+    --text: #e8ebef;
+    --muted: #9aa4b2;
+    --line: #2a2f36;
+    --accent: #7ef9ff;
+    --error: #ff6b6b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px "Segoe UI", system-ui, sans-serif;
+}
+main { padding: 20px; }
+h1 { font-size: 20px; margin: 0 0 16px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.row.check { justify-content: flex-start; }
+select, button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+select { min-width: 220px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .6; cursor: default; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+.hint, .hooks-status { color: var(--muted); font-size: 13px; }
+.error { color: var(--error); margin: 4px 0 0; }
+html, body { overflow: auto; user-select: auto; }
+body { background: var(--bg); }
+.tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  padding: 6px 12px; color: var(--muted);
+}
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.faces { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.face-row { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px; }
+.face-row select { min-width: 150px; }
+.preview { display: flex; justify-content: center; }
+.preview .shell { display: flex; }
+.preview .island.minimal { width: 88px; height: 52px; padding: 0; justify-content: center; border-radius: 16px; box-shadow: none; }
+.preview .island.minimal .face { --s: .85; width: calc(56px * var(--s)); height: calc(40px * var(--s)); }

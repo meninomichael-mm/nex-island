@@ -1,0 +1,8 @@
+.superpowers/
+node_modules/
+dist/
+src-tauri/target/
+target/
+spike/*.out
+spike/*.log
+spike/sandbox/
