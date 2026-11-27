@@ -146,7 +146,7 @@ pub fn get_settings(app: AppHandle, state: State<AppState>) -> SettingsView {
         current_monitor,
         hooks_installed: installer::is_installed(&tray::settings_path(), state.shared.config.port).unwrap_or(false),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
-        island_visible: island(&app).and_then(|w| w.is_visible().ok()).unwrap_or(false),
+        island_visible: state.user_visible.load(std::sync::atomic::Ordering::SeqCst),
     }
 }
 
@@ -177,7 +177,8 @@ pub fn set_autostart(enabled: bool, app: AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub fn set_island_visible(visible: bool, app: AppHandle) -> bool {
+pub fn set_island_visible(visible: bool, app: AppHandle, state: State<AppState>) -> bool {
+    state.user_visible.store(visible, std::sync::atomic::Ordering::SeqCst);
     let Some(w) = island(&app) else {
         return false;
     };

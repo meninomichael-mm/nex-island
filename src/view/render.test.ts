@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DecisionView, IslandSnapshot, SessionView } from '../types';
+import type { AlertView, DecisionView, IslandSnapshot, SessionView } from '../types';
 import { render, type IslandActions } from './render';
-import { PILL_SIZE, type UiState } from './ui-state';
+import { initialUiState, PILL_SIZE, type UiState } from './ui-state';
 import { CLASSIC_THEMES } from './themes';
 
 const decision = (id: string, project = 'api-mate'): DecisionView => ({
@@ -14,16 +14,28 @@ const decision = (id: string, project = 'api-mate'): DecisionView => ({
   createdAt: 1,
 });
 
-const expanded: UiState = { size: 'expanded', userSize: 'compact', decisionIndex: 0, hovering: false };
+const expanded: UiState = { ...initialUiState('compact'), size: 'expanded' };
 
 function makeActions(): IslandActions {
   return {
     approve: vi.fn(),
     deny: vi.fn(),
     openSession: vi.fn(),
-    toggleSize: vi.fn(),
     page: vi.fn(),
     hover: vi.fn(),
+    openTasks: vi.fn(),
+    confirmAlert: vi.fn(),
+    snoozeAlert: vi.fn(),
+    pageAlert: vi.fn(),
+    shiftDay: vi.fn(),
+    goToday: vi.fn(),
+    newTask: vi.fn(),
+    edit: vi.fn(),
+    toggleDone: vi.fn(),
+    close: vi.fn(),
+    save: vi.fn(),
+    cancel: vi.fn(),
+    remove: vi.fn(),
   };
 }
 
@@ -57,12 +69,12 @@ const withSession = (face: SessionView['state'], source: SessionView['source'] =
   face,
   primary: { ...claudeSession(face), source },
   decisions: [],
-  sessions: 1,
+  sessions: 1, alerts: [], overdue: false
 });
 
 const badge = () => root.querySelector<HTMLElement>('.source')!;
 
-const asking: IslandSnapshot = { face: 'surprised', primary: null, decisions: [decision('a')], sessions: 1 };
+const asking: IslandSnapshot = { face: 'surprised', primary: null, decisions: [decision('a')], sessions: 1, alerts: [], overdue: false };
 
 const buttons = () => Array.from(root.querySelectorAll('.actions button')).map((b) => b.textContent);
 
@@ -72,7 +84,7 @@ describe('render', () => {
       face: 'surprised',
       primary: null,
       decisions: [decision('a'), decision('b'), decision('c')],
-      sessions: 3,
+      sessions: 3, alerts: [], overdue: false
     };
     render(root, snap, { ...expanded, decisionIndex: 1 }, makeActions());
     expect(root.querySelector('.counter')?.textContent).toBe('2 de 3');
@@ -89,14 +101,25 @@ describe('render', () => {
       face: 'surprised',
       primary: null,
       decisions: [decision('a'), decision('b', 'portal-mate')],
-      sessions: 2,
+      sessions: 2, alerts: [], overdue: false
     };
     render(root, snap, { ...expanded, decisionIndex: 1 }, actions);
     expect(root.querySelector('.tag')?.textContent).toBe('portal-mate');
     expect(root.querySelector('.detail')?.textContent).toContain('cmd b');
     (root.querySelector('[data-action="approve"]') as HTMLButtonElement).click();
     expect(actions.approve).toHaveBeenCalledWith('b');
-    expect(actions.toggleSize).not.toHaveBeenCalled();
+    expect(actions.openTasks).not.toHaveBeenCalled();
+  });
+
+  it('shows the tool as a subtitle above the readable text', () => {
+    render(root, { ...asking, decisions: [{ ...decision('a'), toolName: 'mcp__jira__update_issue', summary: 'issue: MATE-1' }] }, expanded, makeActions());
+    expect(root.querySelector<HTMLElement>('.subtitle')!.hidden).toBe(false);
+    expect(root.querySelector('.subtitle')!.textContent).toBe('jira · update_issue');
+    expect(root.querySelector('.detail')!.textContent).toBe('issue: MATE-1');
+    render(root, asking, expanded, makeActions());
+    expect(root.querySelector('.subtitle')!.textContent).toBe('Bash');
+    render(root, withSession('thinking'), expanded, makeActions());
+    expect(root.querySelector<HTMLElement>('.subtitle')!.hidden).toBe(true);
   });
 
   it('surprised without decisions shows only Abrir sessão', () => {
@@ -113,7 +136,7 @@ describe('render', () => {
         updatedAt: 1,
       },
       decisions: [],
-      sessions: 1,
+      sessions: 1, alerts: [], overdue: false
     };
     render(root, snap, expanded, actions);
     expect(buttons()).toEqual(['Abrir sessão']);
@@ -122,7 +145,7 @@ describe('render', () => {
   });
 
   it('idle snapshot with no sessions shows "Tudo tranquilo" and class s-idle', () => {
-    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0 }, expanded, makeActions());
+    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, makeActions());
     const island = root.querySelector('.island')!;
     expect(island.classList.contains('s-idle')).toBe(true);
     expect(island.classList.contains('expanded')).toBe(true);
@@ -133,20 +156,20 @@ describe('render', () => {
   it('hides the project tag while idle or sleeping and shows it while working', () => {
     const session = { sessionId: 's1', project: 'api-mate', source: 'claude' as const, title: '', detail: '', updatedAt: 1 };
     const tag = () => root.querySelector<HTMLElement>('.tag')!;
-    render(root, { face: 'idle', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1 }, expanded, makeActions());
+    render(root, { face: 'idle', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(tag().textContent).toBe('');
     expect(tag().hidden).toBe(true);
-    render(root, { face: 'sleeping', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1 }, expanded, makeActions());
+    render(root, { face: 'sleeping', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(tag().hidden).toBe(true);
-    render(root, { face: 'thinking', primary: { ...session, state: 'thinking' }, decisions: [], sessions: 1 }, expanded, makeActions());
+    render(root, { face: 'thinking', primary: { ...session, state: 'thinking' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(tag().textContent).toBe('api-mate');
     expect(tag().hidden).toBe(false);
   });
 
   it('keeps the same face element across renders so animations are not restarted', () => {
-    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0 }, expanded, makeActions());
+    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, makeActions());
     const face = root.querySelector('.face');
-    render(root, { face: 'thinking', primary: null, decisions: [], sessions: 1 }, expanded, makeActions());
+    render(root, { face: 'thinking', primary: null, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(root.querySelector('.face')).toBe(face);
     expect(root.querySelector('.island')!.classList.contains('s-thinking')).toBe(true);
     expect(root.querySelector('.island')!.classList.contains('s-idle')).toBe(false);
@@ -154,7 +177,7 @@ describe('render', () => {
 
   it('reports hover enter and leave on the island', () => {
     const actions = makeActions();
-    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0 }, expanded, actions);
+    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, actions);
     const island = root.querySelector('.island')!;
     island.dispatchEvent(new MouseEvent('mouseenter'));
     island.dispatchEvent(new MouseEvent('mouseleave'));
@@ -163,7 +186,7 @@ describe('render', () => {
   });
 
   it('wraps the island in a shell with two notch ears', () => {
-    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0 }, expanded, makeActions());
+    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, makeActions());
     const shell = root.querySelector('.shell')!;
     expect(shell.querySelector('.island')).not.toBeNull();
     expect(shell.querySelectorAll('.ear')).toHaveLength(2);
@@ -213,7 +236,7 @@ describe('render', () => {
     expect(badge().hidden).toBe(true);
     render(root, withSession('sleeping'), expanded, makeActions());
     expect(badge().hidden).toBe(true);
-    render(root, { face: 'thinking', primary: null, decisions: [], sessions: 0 }, expanded, makeActions());
+    render(root, { face: 'thinking', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, makeActions());
     expect(badge().hidden).toBe(true);
     render(root, withSession('error', null), expanded, makeActions());
     expect(badge().hidden).toBe(true);
@@ -253,10 +276,114 @@ describe('render', () => {
     expect(root.querySelector('.island > .deco.fx')).not.toBeNull();
   });
 
-  it('clicking the island body toggles size', () => {
+  it('click on body does nothing', () => {
     const actions = makeActions();
-    render(root, { face: 'idle', primary: null, decisions: [], sessions: 0 }, expanded, actions);
+    render(root, idle, compact, actions);
     (root.querySelector('.island') as HTMLElement).click();
-    expect(actions.toggleSize).toHaveBeenCalledTimes(1);
+    expect(actions.openTasks).not.toHaveBeenCalled();
+    expect(actions.approve).not.toHaveBeenCalled();
+  });
+});
+
+const idle: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false };
+const compact: UiState = initialUiState('compact');
+const alertView = (taskId: string, time = '16:00'): AlertView => ({
+  taskId,
+  title: `Reunião ${taskId}`,
+  description: 'Checklist com infra',
+  date: '2026-11-26',
+  time,
+  dueAt: `2026-11-26T${time}`,
+  alertAt: '2026-11-26T15:55',
+});
+const alerting = (...alerts: AlertView[]): IslandSnapshot => ({ ...idle, face: 'surprised', alerts });
+const taskButton = () => root.querySelector<HTMLButtonElement>('[data-action="tasks"]')!;
+
+describe('tasks button', () => {
+  it('compact shows tasks button', () => {
+    const actions = makeActions();
+    render(root, idle, compact, actions);
+    expect(taskButton().hidden).toBe(false);
+    expect(taskButton().title).toBe('Tarefas');
+    taskButton().click();
+    expect(actions.openTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('minimal hides tasks button', () => {
+    render(root, idle, initialUiState('minimal'), makeActions());
+    expect(taskButton().hidden).toBe(true);
+    render(root, idle, expanded, makeActions());
+    expect(taskButton().hidden).toBe(true);
+  });
+
+  it('overdue shows dot', () => {
+    render(root, idle, compact, makeActions());
+    expect(taskButton().querySelector<HTMLElement>('.dot')!.hidden).toBe(true);
+    render(root, { ...idle, overdue: true }, compact, makeActions());
+    expect(taskButton().querySelector<HTMLElement>('.dot')!.hidden).toBe(false);
+  });
+});
+
+describe('alert card', () => {
+  const at = (h: number, m: number, s = 0) => new Date(2026, 10, 26, h, m, s);
+  const tag = () => root.querySelector('.tag')!.textContent;
+
+  it('alert card shows copy and buttons', () => {
+    const actions = makeActions();
+    render(root, alerting(alertView('a')), expanded, actions, CLASSIC_THEMES, { now: at(15, 55) });
+    expect(tag()).toBe('EM 5 MIN · 16:00');
+    expect(root.querySelector('.title')!.textContent).toBe('Reunião a');
+    expect(root.querySelector('.detail')!.textContent).toBe('Checklist com infra');
+    expect(buttons()).toEqual(['Depois', 'Confirmar']);
+    root.querySelector<HTMLButtonElement>('[data-action="snooze"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-action="confirm"]')!.click();
+    expect(actions.snoozeAlert).toHaveBeenCalledWith('a');
+    expect(actions.confirmAlert).toHaveBeenCalledWith('a');
+    expect(root.querySelector('.island')!.classList.contains('alerting')).toBe(true);
+  });
+
+  it('alert tag says now and late', () => {
+    render(root, alerting(alertView('a')), expanded, makeActions(), CLASSIC_THEMES, { now: at(16, 0, 30) });
+    expect(tag()).toBe('AGORA · 16:00');
+    render(root, alerting(alertView('a')), expanded, makeActions(), CLASSIC_THEMES, { now: at(16, 2) });
+    expect(tag()).toBe('ATRASADA · 16:00');
+    render(root, alerting(alertView('a')), expanded, makeActions(), CLASSIC_THEMES, { now: at(15, 59, 1) });
+    expect(tag()).toBe('EM 1 MIN · 16:00');
+  });
+
+  it('decision wins over alert', () => {
+    render(root, { ...asking, alerts: [alertView('a')] }, expanded, makeActions());
+    expect(buttons()).toEqual(['Aprovar', 'Negar', 'Abrir sessão']);
+  });
+
+  it('alert pager counts', () => {
+    const actions = makeActions();
+    render(root, alerting(alertView('a'), alertView('b')), { ...expanded, alertIndex: 1 }, actions, CLASSIC_THEMES, { now: at(15, 55) });
+    expect(root.querySelector('.counter')!.textContent).toBe('2 de 2');
+    expect(root.querySelector('.title')!.textContent).toBe('Reunião b');
+    root.querySelector<HTMLButtonElement>('.pager button')!.click();
+    expect(actions.pageAlert).toHaveBeenCalledWith(-1);
+    expect(actions.page).not.toHaveBeenCalled();
+  });
+
+  it('alert wins over the open panel', () => {
+    render(root, alerting(alertView('a')), { ...expanded, panel: 'list', panelDate: '2026-11-26' }, makeActions(), CLASSIC_THEMES, { now: at(15, 55) });
+    expect(root.querySelector('.island')!.classList.contains('showing-panel')).toBe(false);
+    expect(buttons()).toEqual(['Depois', 'Confirmar']);
+  });
+
+  it('an alert over the form keeps what was typed', () => {
+    const form = { ...expanded, panel: 'form' as const, panelDate: '2026-11-26' };
+    render(root, idle, form, makeActions(), CLASSIC_THEMES, { tasks: [], today: '2026-11-26' });
+    root.querySelector<HTMLInputElement>('[name="title"]')!.value = 'Digitando';
+    render(root, alerting(alertView('a')), form, makeActions(), CLASSIC_THEMES, { now: at(15, 55) });
+    render(root, idle, form, makeActions(), CLASSIC_THEMES, { tasks: [], today: '2026-11-26' });
+    expect(root.querySelector<HTMLInputElement>('[name="title"]')!.value).toBe('Digitando');
+  });
+
+  it('open panel replaces the session content', () => {
+    render(root, idle, { ...expanded, panel: 'list', panelDate: '2026-11-26' }, makeActions(), CLASSIC_THEMES, { tasks: [], today: '2026-11-26' });
+    expect(root.querySelector('.island')!.classList.contains('showing-panel')).toBe(true);
+    expect(root.querySelector('.panel-slot')).not.toBeNull();
   });
 });

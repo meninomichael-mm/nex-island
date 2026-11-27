@@ -87,16 +87,68 @@ fn first_line(s: &str, max: usize) -> String {
     truncate(line, max)
 }
 
-fn tool_summary(tool_name: &str, input: Option<&Value>) -> String {
-    let Some(input) = input else { return String::new() };
-    let field = match tool_name {
+fn main_field(tool_name: &str) -> Option<&'static str> {
+    match tool_name {
         "Bash" | "PowerShell" => Some("command"),
         "Edit" | "Write" | "Read" | "NotebookEdit" => Some("file_path"),
+        "WebFetch" => Some("url"),
+        "WebSearch" => Some("query"),
+        "Grep" | "Glob" => Some("pattern"),
+        "Agent" | "Task" => Some("description"),
+        "Skill" => Some("skill"),
+        "ExitPlanMode" => Some("plan"),
         _ => None,
-    };
-    let text = match field.and_then(|f| input.get(f)).and_then(Value::as_str) {
-        Some(s) => s.to_string(),
+    }
+}
+
+fn questions_text(input: &Value) -> Option<String> {
+    let questions = input.get("questions")?.as_array()?;
+    let blocks: Vec<String> = questions
+        .iter()
+        .map(|q| {
+            let mut lines = vec![str_of(q, "question").to_string()];
+            for o in q.get("options").and_then(Value::as_array).into_iter().flatten() {
+                let label = str_of(o, "label");
+                lines.push(match non_empty(str_of(o, "description")) {
+                    Some(d) => format!("• {label}: {d}"),
+                    None => format!("• {label}"),
+                });
+            }
+            lines.join("\n")
+        })
+        .collect();
+    Some(blocks.join("\n\n"))
+}
+
+fn key_values(input: &Value) -> String {
+    match input.as_object() {
+        Some(map) => map
+            .iter()
+            .filter(|(_, v)| !v.is_null())
+            .map(|(k, v)| match v {
+                Value::String(s) => format!("{k}: {s}"),
+                other => format!("{k}: {}", serde_json::to_string(other).unwrap_or_default()),
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
         None => serde_json::to_string(input).unwrap_or_default(),
+    }
+}
+
+fn tool_summary(tool_name: &str, input: Option<&Value>) -> String {
+    let Some(input) = input else { return String::new() };
+    let main = main_field(tool_name).and_then(|f| input.get(f)).and_then(Value::as_str);
+    let text = if tool_name == "AskUserQuestion" {
+        questions_text(input).unwrap_or_else(|| key_values(input))
+    } else {
+        match (main, tool_name) {
+            (Some(pattern), "Grep") => match non_empty(str_of(input, "path")) {
+                Some(path) => format!("{pattern}\nem {path}"),
+                None => pattern.to_string(),
+            },
+            (Some(text), _) => text.to_string(),
+            (None, _) => key_values(input),
+        }
     };
     truncate(&text.replace("\r\n", "\n"), TOOL_SUMMARY_MAX)
 }
@@ -142,19 +194,40 @@ mod tests {
     }
 
     #[test]
-    fn parse_other_tool_uses_compact_json() {
-        let (_, e) = parse(&body(json!({
-            "hook_event_name": "PermissionRequest", "session_id": "a", "cwd": "/x",
-            "tool_name": "WebFetch", "tool_input": { "url": "https://a.b" }
-        })))
-        .unwrap();
+    fn known_tools_show_their_main_field() {
+        assert_eq!(tool_summary("WebFetch", Some(&json!({ "url": "https://a.b", "prompt": "x" }))), "https://a.b");
+        assert_eq!(tool_summary("WebSearch", Some(&json!({ "query": "tauri focus" }))), "tauri focus");
+        assert_eq!(tool_summary("Grep", Some(&json!({ "pattern": "fn main", "path": "src" }))), "fn main\nem src");
+        assert_eq!(tool_summary("Glob", Some(&json!({ "pattern": "**/*.ts" }))), "**/*.ts");
+        assert_eq!(tool_summary("Agent", Some(&json!({ "description": "Revisar", "prompt": "longo" }))), "Revisar");
+        assert_eq!(tool_summary("Skill", Some(&json!({ "skill": "superpowers:brainstorming" }))), "superpowers:brainstorming");
+        assert_eq!(tool_summary("ExitPlanMode", Some(&json!({ "plan": "1. a\n2. b" }))), "1. a\n2. b");
+    }
+
+    #[test]
+    fn ask_user_question_shows_questions_and_options() {
+        let input = json!({ "questions": [
+            { "question": "Até onde o operador vê?", "header": "Operador", "options": [
+                { "label": "Cego na contagem", "description": "Durante a contagem" },
+                { "label": "Tudo" }
+            ]},
+            { "question": "Segunda?", "options": [] }
+        ]});
         assert_eq!(
-            e,
-            HookEvent::PermissionRequest {
-                tool_name: "WebFetch".into(),
-                summary: r#"{"url":"https://a.b"}"#.into()
-            }
+            tool_summary("AskUserQuestion", Some(&input)),
+            "Até onde o operador vê?\n• Cego na contagem: Durante a contagem\n• Tudo\n\nSegunda?"
         );
+    }
+
+    #[test]
+    fn unknown_tools_show_key_value_lines() {
+        let input = json!({ "issue": "MATE-1", "fields": { "a": 1 }, "flag": true, "empty": null });
+        assert_eq!(tool_summary("mcp__jira__update", Some(&input)), "issue: MATE-1\nfields: {\"a\":1}\nflag: true");
+    }
+
+    #[test]
+    fn known_tool_without_its_field_falls_back_to_key_values() {
+        assert_eq!(tool_summary("WebFetch", Some(&json!({ "uri": "x" }))), "uri: x");
     }
 
     #[test]

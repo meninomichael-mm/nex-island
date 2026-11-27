@@ -79,7 +79,7 @@ pub fn pid_of_peer(_peer: std::net::SocketAddr) -> Option<u32> {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use super::WindowInfo;
     use std::collections::HashMap;
     use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};

@@ -1,6 +1,49 @@
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+
 use island_core::config::UiPrefs;
 use island_core::layout::{self, MonitorBox};
 use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
+
+static ALLOW_ACTIVATE: AtomicBool = AtomicBool::new(false);
+static PREVIOUS_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
+
+#[tauri::command]
+pub fn set_keyboard_focus(enabled: bool, window: WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GWL_EXSTYLE, GetForegroundWindow, GetWindowLongPtrW, IsWindow, SetWindowLongPtrW, WS_EX_NOACTIVATE,
+        };
+        let flag = WS_EX_NOACTIVATE.0 as isize;
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            if enabled {
+                if ALLOW_ACTIVATE.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                let foreground = GetForegroundWindow();
+                if foreground != hwnd {
+                    PREVIOUS_FOREGROUND.store(foreground.0 as isize, Ordering::SeqCst);
+                }
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !flag);
+                crate::focus::win::bring_to_front(hwnd);
+                let _ = window.set_focus();
+            } else {
+                if !ALLOW_ACTIVATE.swap(false, Ordering::SeqCst) {
+                    return;
+                }
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | flag);
+                let previous = HWND(PREVIOUS_FOREGROUND.swap(0, Ordering::SeqCst) as *mut _);
+                if !previous.0.is_null() && IsWindow(Some(previous)).as_bool() {
+                    crate::focus::win::bring_to_front(previous);
+                }
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (enabled, window);
+}
 
 pub fn make_non_activating(window: &WebviewWindow) {
     #[cfg(windows)]
@@ -30,7 +73,7 @@ unsafe extern "system" fn no_activate_proc(
 ) -> windows::Win32::Foundation::LRESULT {
     use windows::Win32::Foundation::LRESULT;
     use windows::Win32::UI::WindowsAndMessaging::{MA_NOACTIVATE, WM_MOUSEACTIVATE};
-    if msg == WM_MOUSEACTIVATE {
+    if msg == WM_MOUSEACTIVATE && !ALLOW_ACTIVATE.load(Ordering::SeqCst) {
         return LRESULT(MA_NOACTIVATE as isize);
     }
     unsafe { windows::Win32::UI::Shell::DefSubclassProc(hwnd, msg, wparam, lparam) }

@@ -1,14 +1,25 @@
-import type { DecisionView, Face, FaceThemes, IslandSnapshot, Source } from '../types';
+import type { AlertView, DecisionView, Face, FaceThemes, IslandSnapshot, Source, Task } from '../types';
+import { renderPanel, type PanelActions } from './tasks-panel';
 import { CLASSIC_THEMES, THEMES } from './themes';
 import { expandedHeight, MINIMAL_WITH_SOURCE, PILL_SIZE, type UiState } from './ui-state';
 
-export interface IslandActions {
+export interface IslandActions extends PanelActions {
   approve(id: string): void;
   deny(id: string): void;
   openSession(sessionId: string): void;
-  toggleSize(): void;
   page(delta: 1 | -1): void;
   hover(inside: boolean): void;
+  openTasks(): void;
+  confirmAlert(taskId: string): void;
+  snoozeAlert(taskId: string): void;
+  pageAlert(delta: 1 | -1): void;
+}
+
+export interface RenderExtras {
+  tasks?: Task[];
+  today?: string;
+  now?: Date;
+  formError?: string;
 }
 
 const DEFAULT_TITLE: Record<Face, string> = {
@@ -27,9 +38,11 @@ const THEME_CLASSES = THEMES.map((t) => `t-${t.key}`);
 interface Content {
   tag: string;
   title: string;
+  subtitle?: string;
   detail: string;
   buttons: { action: string; label: string; css: string; run: () => void }[];
   counter: string | null;
+  onPage?: (delta: 1 | -1) => void;
 }
 
 const FACE_MARKUP =
@@ -38,7 +51,8 @@ const FACE_MARKUP =
   '<i class="deco head head-l"></i><i class="deco head head-r"></i><i class="deco hat"></i></div></div>' +
   '<span class="source" hidden></span>' +
   '<div class="info"><div class="headline"><span class="tag"></span> <span class="title"></span></div>' +
-  '<div class="detail"></div><div class="actions"></div><div class="pager-slot"></div></div>' +
+  '<div class="subtitle" hidden></div><div class="detail"></div><div class="actions"></div><div class="pager-slot"></div><div class="panel-slot"></div></div>' +
+  '<button class="task-btn" data-action="tasks" title="Tarefas" aria-label="Tarefas">☰<i class="dot" hidden></i></button>' +
   '<i class="deco fx"></i>';
 
 let currentActions: IslandActions | null = null;
@@ -49,10 +63,7 @@ function ensureIsland(root: HTMLElement): HTMLElement {
   island = document.createElement('div');
   island.className = 'island';
   island.innerHTML = FACE_MARKUP;
-  island.addEventListener('click', (event) => {
-    if ((event.target as HTMLElement).closest('button')) return;
-    currentActions?.toggleSize();
-  });
+  island.querySelector<HTMLButtonElement>('.task-btn')!.addEventListener('click', () => currentActions?.openTasks());
   island.addEventListener('mouseenter', () => currentActions?.hover(true));
   island.addEventListener('mouseleave', () => currentActions?.hover(false));
   const shell = document.createElement('div');
@@ -67,17 +78,52 @@ function ensureIsland(root: HTMLElement): HTMLElement {
   return island;
 }
 
+function toolLabel(name: string): string {
+  const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
+  return mcp ? `${mcp[1]} · ${mcp[2]}` : name;
+}
+
 function decisionContent(d: DecisionView, index: number, total: number, actions: IslandActions): Content {
   return {
     tag: d.project,
     title: DEFAULT_TITLE.surprised,
-    detail: `${d.toolName}: ${d.summary}`,
+    subtitle: toolLabel(d.toolName),
+    detail: d.summary,
     buttons: [
       { action: 'approve', label: 'Aprovar', css: 'btn-ok', run: () => actions.approve(d.id) },
       { action: 'deny', label: 'Negar', css: 'btn-no', run: () => actions.deny(d.id) },
       { action: 'open', label: 'Abrir sessão', css: 'btn-open', run: () => actions.openSession(d.sessionId) },
     ],
     counter: total > 1 ? `${index + 1} de ${total}` : null,
+  };
+}
+
+function localDate(stamp: string): Date {
+  const [date, time] = stamp.split('T');
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  return new Date(y, m - 1, d, h, mi);
+}
+
+function alertTag(a: AlertView, now: Date): string {
+  const due = localDate(a.dueAt).getTime();
+  const t = now.getTime();
+  if (t < due) return `EM ${Math.ceil((due - t) / 60_000)} MIN · ${a.time}`;
+  if (t < due + 60_000) return `AGORA · ${a.time}`;
+  return `ATRASADA · ${a.time}`;
+}
+
+function alertContent(a: AlertView, index: number, total: number, actions: IslandActions, now: Date): Content {
+  return {
+    tag: alertTag(a, now),
+    title: a.title,
+    detail: a.description,
+    buttons: [
+      { action: 'snooze', label: 'Depois', css: 'btn-no', run: () => actions.snoozeAlert(a.taskId) },
+      { action: 'confirm', label: 'Confirmar', css: 'btn-ok', run: () => actions.confirmAlert(a.taskId) },
+    ],
+    counter: total > 1 ? `${index + 1} de ${total}` : null,
+    onPage: (delta) => actions.pageAlert(delta),
   };
 }
 
@@ -130,7 +176,7 @@ function measure(island: HTMLElement, ui: UiState): { w: number; h: number } {
   return { w: PILL_SIZE.expanded.w, h };
 }
 
-function renderPager(island: HTMLElement, counterText: string | null, actions: IslandActions) {
+function renderPager(island: HTMLElement, counterText: string | null, onPage: (delta: 1 | -1) => void) {
   const pagerSlot = island.querySelector<HTMLElement>('.pager-slot')!;
   if (counterText === null) {
     pagerSlot.replaceChildren();
@@ -140,13 +186,13 @@ function renderPager(island: HTMLElement, counterText: string | null, actions: I
   pager.className = 'pager';
   const prev = document.createElement('button');
   prev.textContent = '‹';
-  prev.addEventListener('click', () => actions.page(-1));
+  prev.addEventListener('click', () => onPage(-1));
   const counter = document.createElement('span');
   counter.className = 'counter';
   counter.textContent = counterText;
   const next = document.createElement('button');
   next.textContent = '›';
-  next.addEventListener('click', () => actions.page(1));
+  next.addEventListener('click', () => onPage(1));
   pager.append(prev, counter, next);
   pagerSlot.replaceChildren(pager);
 }
@@ -157,6 +203,7 @@ export function render(
   ui: UiState,
   actions: IslandActions,
   themes: FaceThemes = CLASSIC_THEMES,
+  extras: RenderExtras = {},
 ): { w: number; h: number } {
   currentActions = actions;
   const island = ensureIsland(root);
@@ -164,14 +211,29 @@ export function render(
   island.classList.add(`s-${snap.face}`, ui.size, `t-${themes[snap.face]}`);
 
   const total = snap.decisions.length;
+  const alerts = snap.alerts.length;
+  const showPanel = total === 0 && alerts === 0 && ui.panel !== 'none' && ui.size === 'expanded';
+  const alertIndex = Math.min(ui.alertIndex, alerts - 1);
   const content =
     total > 0
       ? decisionContent(snap.decisions[Math.min(ui.decisionIndex, total - 1)], Math.min(ui.decisionIndex, total - 1), total, actions)
-      : sessionContent(snap, actions);
+      : alerts > 0
+        ? alertContent(snap.alerts[alertIndex], alertIndex, alerts, actions, extras.now ?? new Date())
+        : sessionContent(snap, actions);
+  island.classList.toggle('alerting', total === 0 && alerts > 0);
+  island.classList.toggle('showing-panel', showPanel);
+  const slot = island.querySelector<HTMLElement>('.panel-slot')!;
+  if (showPanel) renderPanel(slot, ui, extras.tasks ?? [], actions, extras.today ?? ui.panelDate, extras.formError ?? '');
+  else if (ui.panel !== 'form') slot.replaceChildren();
+  const taskButton = island.querySelector<HTMLButtonElement>('.task-btn')!;
+  taskButton.hidden = ui.size !== 'compact';
+  taskButton.querySelector<HTMLElement>('.dot')!.hidden = !snap.overdue;
 
   setText(island, '.tag', content.tag);
   island.querySelector<HTMLElement>('.tag')!.hidden = content.tag === '';
   setText(island, '.title', content.title);
+  setText(island, '.subtitle', content.subtitle ?? '');
+  island.querySelector<HTMLElement>('.subtitle')!.hidden = !content.subtitle;
   setText(island, '.detail', content.detail);
 
   const actionsEl = island.querySelector<HTMLElement>('.actions')!;
@@ -186,7 +248,7 @@ export function render(
     }),
   );
 
-  renderPager(island, content.counter, actions);
+  renderPager(island, content.counter, content.onPage ?? ((delta) => actions.page(delta)));
   renderSource(island, snap);
   return measure(island, ui);
 }

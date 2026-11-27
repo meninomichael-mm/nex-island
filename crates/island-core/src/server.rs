@@ -13,7 +13,8 @@ use serde_json::json;
 use crate::config::{AppConfig, DecisionMode};
 use crate::decisions::{DecisionQueue, Verdict};
 use crate::hooks::{HookEvent, parse};
-use crate::state::{IslandSnapshot, SessionStore};
+use crate::state::{FaceState, IslandSnapshot, SessionStore};
+use crate::tasks::{TaskBook, alert_views, has_snoozed_overdue};
 
 const DENY_MESSAGE: &str = "Negado pelo usuário na Claude Island.";
 
@@ -24,6 +25,8 @@ pub struct Shared {
     pub on_change: Box<dyn Fn(IslandSnapshot) + Send + Sync>,
     pub clock: Box<dyn Fn() -> u64 + Send + Sync>,
     pub peer_pid: Box<dyn Fn(SocketAddr) -> Option<u32> + Send + Sync>,
+    pub tasks: Mutex<TaskBook>,
+    pub local_now: Box<dyn Fn() -> chrono::NaiveDateTime + Send + Sync>,
 }
 
 impl Shared {
@@ -39,7 +42,15 @@ pub fn router(shared: Arc<Shared>) -> Router {
 pub fn current_snapshot(shared: &Shared) -> IslandSnapshot {
     let store = shared.store.lock().unwrap();
     let decisions = shared.queue.lock().unwrap().views();
-    store.snapshot(decisions, (shared.clock)())
+    let mut snap = store.snapshot(decisions, (shared.clock)());
+    let now = (shared.local_now)();
+    let tasks = shared.tasks.lock().unwrap();
+    snap.alerts = alert_views(tasks.tasks(), now);
+    snap.overdue = has_snoozed_overdue(tasks.tasks(), now);
+    if !snap.alerts.is_empty() {
+        snap.face = FaceState::Surprised;
+    }
+    snap
 }
 
 pub async fn serve(shared: Arc<Shared>, listener: tokio::net::TcpListener) -> anyhow::Result<()> {

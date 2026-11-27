@@ -43,11 +43,25 @@ pub struct DecisionView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AlertView {
+    pub task_id: String,
+    pub title: String,
+    pub description: String,
+    pub date: String,
+    pub time: String,
+    pub due_at: String,
+    pub alert_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct IslandSnapshot {
     pub face: FaceState,
     pub primary: Option<SessionView>,
     pub decisions: Vec<DecisionView>,
     pub sessions: usize,
+    pub alerts: Vec<AlertView>,
+    pub overdue: bool,
 }
 
 #[cfg(test)]
@@ -69,6 +83,8 @@ mod tests {
             }),
             decisions: vec![],
             sessions: 1,
+            alerts: vec![],
+            overdue: false,
         };
         let v = serde_json::to_value(&snap).unwrap();
         assert_eq!(v["face"], "surprised");
@@ -76,5 +92,7 @@ mod tests {
         assert_eq!(v["primary"]["updatedAt"], 1);
         assert_eq!(v["primary"]["state"], "thinking");
         assert_eq!(v["primary"]["source"], "claude");
+        assert_eq!(v["alerts"], serde_json::json!([]));
+        assert_eq!(v["overdue"], false);
     }
 }

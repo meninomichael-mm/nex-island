@@ -46,11 +46,19 @@ async fn start(mode: DecisionMode, hold_seconds: u64) -> Harness {
             seen.lock().unwrap().push(addr);
             Some(PEER_PID)
         }),
+        tasks: std::sync::Mutex::new(island_core::tasks::load(&task_dir(), 0).0),
+        local_now: Box::new(|| chrono::NaiveDateTime::parse_from_str("2026-11-26 16:00", "%Y-%m-%d %H:%M").unwrap()),
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(serve(shared.clone(), listener));
     Harness { shared, peers, base, changes }
+}
+
+fn task_dir() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("island-test-{}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
 }
 
 fn client() -> reqwest::Client {
@@ -250,4 +258,18 @@ async fn notify_only_does_not_hold() {
     assert!(started.elapsed() < Duration::from_secs(1));
     assert!(h.shared.queue.lock().unwrap().views().is_empty());
     assert_eq!(current_snapshot(&h.shared).face, FaceState::Surprised);
+}
+
+#[tokio::test]
+async fn snapshot_is_surprised_while_an_alert_is_active() {
+    let h = start(DecisionMode::Hold, 60).await;
+    assert_ne!(current_snapshot(&h.shared).face, FaceState::Surprised);
+    let input = island_core::tasks::TaskInput { id: None, title: "Deploy".into(), description: String::new(), date: "2026-11-26".into(), time: "16:30".into(), lead_minutes: 30 };
+    let now = chrono::NaiveDateTime::parse_from_str("2026-11-26 15:00", "%Y-%m-%d %H:%M").unwrap();
+    h.shared.tasks.lock().unwrap().save_task(input, 1, now).unwrap();
+    let snap = current_snapshot(&h.shared);
+    assert_eq!(snap.face, FaceState::Surprised);
+    assert_eq!(snap.alerts.len(), 1);
+    assert_eq!(snap.alerts[0].title, "Deploy");
+    assert!(!snap.overdue);
 }

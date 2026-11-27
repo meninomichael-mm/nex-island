@@ -1,11 +1,28 @@
 import './styles/island';
-import type { Anchor, FaceThemes, IslandSnapshot, Shape, UiPrefs } from './types';
+import type { Anchor, FaceThemes, IslandSnapshot, Shape, Task, TaskInput, UiPrefs } from './types';
 import { hitRegion } from './view/region';
 import { startBlinking } from './view/blink';
 import { render, type IslandActions } from './view/render';
 import { enableDrag } from './view/drag';
-import { hover, initialUiState, nextUiState, PILL_SIZE, toggleSize, withDefaultSize, type UiState } from './view/ui-state';
-import { samples } from './dev/samples';
+import {
+  closeForm,
+  closePanel,
+  goToday,
+  hover,
+  initialUiState,
+  leaveTimeout,
+  needsClock,
+  nextUiState,
+  openForm,
+  openPanel,
+  PANEL_LEAVE_MS,
+  PILL_SIZE,
+  settle,
+  shiftDay,
+  withDefaultSize,
+  type UiState,
+} from './view/ui-state';
+import { sampleTasks, samples } from './dev/samples';
 import { CLASSIC_THEMES } from './view/themes';
 
 const isTauri = '__TAURI_INTERNALS__' in window;
@@ -13,11 +30,18 @@ const root = document.getElementById('root')!;
 
 let ui: UiState = initialUiState();
 let themes: FaceThemes = CLASSIC_THEMES;
-let snap: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0 };
+let snap: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false };
+let tasks: Task[] = [];
+let formError = '';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | undefined> {
   if (!isTauri) {
     console.info('[dev] invoke', cmd, args);
+    if (cmd === 'list_tasks') return sampleTasks(today(), isoDate(new Date(Date.now() - 86_400_000))) as T;
     return undefined;
   }
   const { invoke } = await import('@tauri-apps/api/core');
@@ -58,16 +82,96 @@ function resizeWindow() {
   updateHitRegion();
 }
 
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function armLeaveTimer() {
+  clearTimeout(leaveTimer);
+  if (ui.hovering || !leaveTimeout(ui, snap)) return;
+  leaveTimer = setTimeout(() => {
+    if (!ui.hovering && leaveTimeout(ui, snap)) update(closePanel(ui));
+  }, PANEL_LEAVE_MS);
+}
+
+function update(next: UiState) {
+  const wasForm = ui.panel === 'form';
+  ui = settle(next, snap);
+  if (wasForm !== (ui.panel === 'form')) void call('set_keyboard_focus', { enabled: ui.panel === 'form' });
+  armLeaveTimer();
+  draw();
+}
+
+async function loadTasks() {
+  if (ui.panel === 'none') return;
+  const date = ui.panelDate;
+  const loaded = (await call<Task[]>('list_tasks', { date })) ?? [];
+  if (ui.panelDate !== date) return;
+  tasks = loaded;
+  draw();
+}
+
+function move(next: UiState) {
+  update(next);
+  void loadTasks();
+}
+
+async function saveTask(input: TaskInput) {
+  try {
+    await call<Task>('save_task', { input });
+    formError = '';
+    move(closeForm(ui));
+  } catch (e) {
+    formError = String(e);
+    draw();
+  }
+}
+
 const actions: IslandActions = {
   approve: (id) => void call('resolve_decision', { id, approve: true }),
   deny: (id) => void call('resolve_decision', { id, approve: false }),
   openSession: (sessionId) => void call('open_session', { sessionId }),
-  toggleSize: () => {
-    ui = toggleSize(ui);
-    draw();
-  },
   hover: (inside) => {
     ui = hover(ui, inside);
+    armLeaveTimer();
+    draw();
+  },
+  openTasks: () => move(openPanel(ui, today())),
+  close: () => update(closePanel(ui)),
+  shiftDay: (delta) => move(shiftDay(ui, delta)),
+  goToday: () => move(goToday(ui, today())),
+  newTask: () => {
+    formError = '';
+    update(openForm(ui, null));
+  },
+  edit: (task) => {
+    formError = '';
+    update(openForm(ui, task));
+  },
+  cancel: () => {
+    formError = '';
+    update(closeForm(ui));
+  },
+  save: (input) => void saveTask(input),
+  remove: (id) => {
+    call<boolean>('delete_task', { id })
+      .then((ok) => {
+        if (ok === false) throw new Error('Não foi possível excluir a tarefa');
+        formError = '';
+        move(closeForm(ui));
+      })
+      .catch((e: unknown) => {
+        formError = e instanceof Error ? e.message : String(e);
+        draw();
+      });
+  },
+  toggleDone: (id, done) => {
+    void call('set_task_done', { id, done }).then(() => loadTasks());
+  },
+  confirmAlert: (id) => void call('set_task_done', { id, done: true }),
+  snoozeAlert: (id) => void call('snooze_alert', { id }),
+  pageAlert: (delta) => {
+    const n = snap.alerts.length;
+    if (n === 0) return;
+    ui = { ...ui, alertIndex: (ui.alertIndex + delta + n) % n };
     draw();
   },
   page: (delta) => {
@@ -79,7 +183,7 @@ const actions: IslandActions = {
 };
 
 function draw() {
-  const size = render(root, snap, ui, actions, themes);
+  const size = render(root, snap, ui, actions, themes, { tasks, today: today(), formError });
   if (size.w !== pill.w || size.h !== pill.h) {
     pill = size;
     resizeWindow();
@@ -113,7 +217,13 @@ function apply(next: IslandSnapshot) {
   draw();
 }
 
+const CLOCK_MS = 15_000;
+
 async function boot() {
+  setInterval(() => {
+    if (needsClock(snap)) draw();
+  }, CLOCK_MS);
+  void call('set_keyboard_focus', { enabled: false });
   draw();
   const island = root.querySelector<HTMLElement>('.island')!;
   startBlinking(island);
@@ -136,6 +246,7 @@ async function boot() {
     const { listen } = await import('@tauri-apps/api/event');
     await listen<IslandSnapshot>('island://snapshot', (e) => apply(e.payload));
     await listen<UiPrefs>('island://prefs', (e) => applyPrefs(e.payload));
+    await listen('island://tasks', () => void loadTasks());
     const first = await call<IslandSnapshot>('get_snapshot');
     if (first) apply(first);
     return;

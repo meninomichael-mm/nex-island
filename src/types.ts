@@ -21,11 +21,47 @@ export interface DecisionView {
   createdAt: number;
 }
 
+export interface AlertView {
+  taskId: string;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  dueAt: string;
+  alertAt: string;
+}
+
 export interface IslandSnapshot {
   face: Face;
   primary: SessionView | null;
   decisions: DecisionView[];
   sessions: number;
+  alerts: AlertView[];
+  overdue: boolean;
+}
+
+export type TaskSource = 'manual';
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  leadMinutes: number;
+  source: TaskSource;
+  doneAt: number | null;
+  alertAckAt: number | null;
+  createdAt: number;
+}
+
+export interface TaskInput {
+  id: string | null;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  leadMinutes: number;
 }
 
 export type Theme = 'classic' | 'xmas' | 'pixel' | 'cat';

@@ -1,6 +1,7 @@
 import type { DefaultSize, Face, FaceThemes, Shape, SettingsView, Theme, UiPrefs } from '../types';
 import { render, type IslandActions } from '../view/render';
 import { CLASSIC_THEMES, FACES, THEMES } from '../view/themes';
+import { initialUiState } from '../view/ui-state';
 
 export interface SettingsActions {
   savePrefs(prefs: UiPrefs): Promise<void>;
@@ -11,13 +12,26 @@ export interface SettingsActions {
 
 const UNPLACED = { anchor: 'left', left: null, right: null, y: null } as const;
 
+const noop = () => undefined;
 const NOOP_ACTIONS: IslandActions = {
-  approve: () => undefined,
-  deny: () => undefined,
-  openSession: () => undefined,
-  toggleSize: () => undefined,
-  page: () => undefined,
-  hover: () => undefined,
+  approve: noop,
+  deny: noop,
+  openSession: noop,
+  page: noop,
+  hover: noop,
+  openTasks: noop,
+  confirmAlert: noop,
+  snoozeAlert: noop,
+  pageAlert: noop,
+  shiftDay: noop,
+  goToday: noop,
+  newTask: noop,
+  edit: noop,
+  toggleDone: noop,
+  close: noop,
+  save: noop,
+  cancel: noop,
+  remove: noop,
 };
 
 const THEME_OPTIONS = THEMES.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
@@ -154,8 +168,8 @@ export function renderSettings(root: HTMLElement, view: SettingsView, actions: S
       faceSelect(key).value = themes[key];
       render(
         q<HTMLElement>(`.preview[data-face="${key}"]`),
-        { face: key, primary: null, decisions: [], sessions: 0 },
-        { size: 'minimal', userSize: 'minimal', decisionIndex: 0, hovering: false },
+        { face: key, primary: null, decisions: [], sessions: 0, alerts: [], overdue: false },
+        initialUiState('minimal'),
         NOOP_ACTIONS,
         themes,
       );

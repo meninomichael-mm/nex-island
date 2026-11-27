@@ -10,7 +10,7 @@ export function enableDrag(el: HTMLElement, handlers: DragHandlers, threshold = 
   let swallowClick = false;
 
   el.addEventListener('pointerdown', (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, textarea, select, ul.tasks')) return;
     start = { x: e.screenX, y: e.screenY, id: e.pointerId };
     dragging = false;
   });

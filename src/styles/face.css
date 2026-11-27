@@ -191,3 +191,11 @@ html, body {
 .island > .deco.fx { inset: 0; z-index: 0; }
 .island > .face, .island > .info, .island > .source { z-index: 1; }
 .island > .info { position: relative; }
+
+.subtitle { display: none; }
+.expanded .subtitle:not([hidden]) {
+  display: block; margin-top: 4px; color: #8a93a0; font: 600 11px/1.3 "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.expanded .subtitle:not([hidden]) + .detail { margin-top: 2px; }
+.showing-panel .subtitle { display: none !important; }

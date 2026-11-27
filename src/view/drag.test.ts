@@ -10,7 +10,7 @@ const fire = (type: string, screenX: number, screenY: number, target: Element = 
   target.dispatchEvent(new MouseEvent(type, { screenX, screenY, button: 0, bubbles: true }));
 
 beforeEach(() => {
-  document.body.innerHTML = '<div id="island"><button>ok</button></div>';
+  document.body.innerHTML = '<div id="island"><button>ok</button><input name="title"><ul class="tasks"><li>row</li></ul></div>';
   el = document.getElementById('island')!;
   handlers = { begin: vi.fn<() => void>(), move: vi.fn<(dx: number, dy: number) => void>(), end: vi.fn<() => void>() };
   clicked = vi.fn<() => void>();
@@ -46,6 +46,16 @@ describe('enableDrag', () => {
     const button = el.querySelector('button')!;
     fire('pointerdown', 100, 100, button);
     fire('pointermove', 200, 100, button);
+    expect(handlers.begin).not.toHaveBeenCalled();
+  });
+
+  it('does not start a drag from form fields or task rows', () => {
+    for (const sel of ['input', 'ul.tasks li']) {
+      const target = el.querySelector(sel)!;
+      fire('pointerdown', 100, 100, target);
+      fire('pointermove', 150, 120, target);
+      fire('pointerup', 150, 120, target);
+    }
     expect(handlers.begin).not.toHaveBeenCalled();
   });
 });

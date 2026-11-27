@@ -1,9 +1,12 @@
+mod alerts;
 mod focus;
 mod settings;
+mod task_commands;
 mod tray;
 mod window;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -13,6 +16,7 @@ use island_core::hooks::project_of;
 use island_core::icon;
 use island_core::server::{self, Shared};
 use island_core::state::{FaceState, IslandSnapshot, SessionStore, SessionView};
+use island_core::tasks::{self, alert_views};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const SNAPSHOT_EVENT: &str = "island://snapshot";
@@ -24,12 +28,13 @@ pub struct AppState {
     pub ui: Mutex<UiPrefs>,
     pub island_size: Mutex<(f64, f64)>,
     pub drag_origin: Mutex<Option<(f64, f64, f64)>>,
+    pub user_visible: AtomicBool,
 }
 
 const INITIAL_SIZE: (f64, f64) = (348.0, 68.0);
 const TRAY_FRAME_MS: u64 = 350;
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
@@ -47,6 +52,8 @@ fn error_snapshot(title: &str, detail: &str) -> IslandSnapshot {
         }),
         decisions: vec![],
         sessions: 0,
+        alerts: vec![],
+        overdue: false,
     }
 }
 
@@ -79,17 +86,15 @@ fn open_session(session_id: String, state: State<AppState>) -> bool {
 
 #[tauri::command]
 fn get_snapshot(state: State<AppState>) -> IslandSnapshot {
-    if let Some(err) = state.startup_error.lock().unwrap().clone() {
-        return err;
-    }
-    server::current_snapshot(&state.shared)
+    let error = state.startup_error.lock().unwrap().clone();
+    alerts::with_startup_error(error, server::current_snapshot(&state.shared))
 }
 
 fn start_server(app: &AppHandle, shared: Arc<Shared>) -> Result<(), String> {
     let port = shared.config.port;
     let listener = std::net::TcpListener::bind(("127.0.0.1", port)).map_err(|e| e.to_string())?;
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
-    let handle = app.clone();
+    let server_handle = app.clone();
     let serve_shared = shared.clone();
     tauri::async_runtime::spawn(async move {
         let result = match tokio::net::TcpListener::from_std(listener) {
@@ -97,20 +102,47 @@ fn start_server(app: &AppHandle, shared: Arc<Shared>) -> Result<(), String> {
             Err(e) => Err(e.into()),
         };
         if let Err(e) = result {
-            emit_error(&handle, "Servidor parou", &format!("{e:#}"));
-        }
-    });
-    tauri::async_runtime::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(1));
-        loop {
-            interval.tick().await;
-            let changed = shared.store.lock().unwrap().tick(now_ms());
-            if changed {
-                shared.notify();
-            }
+            emit_error(&server_handle, "Servidor parou", &format!("{e:#}"));
         }
     });
     Ok(())
+}
+
+fn start_ticker(app: &AppHandle, shared: Arc<Shared>) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut interval = tokio::time::interval(Duration::from_secs(1));
+        let mut shown_alerts: Vec<String> = Vec::new();
+        loop {
+            interval.tick().await;
+            let changed = shared.store.lock().unwrap().tick(now_ms());
+            let alerts: Vec<String> = alert_views(shared.tasks.lock().unwrap().tasks(), task_commands::local_now())
+                .into_iter()
+                .map(|a| a.task_id)
+                .collect();
+            if changed || alerts != shown_alerts {
+                shared.notify();
+            }
+            shown_alerts = alerts;
+            sync_visibility(&handle, !shown_alerts.is_empty());
+        }
+    });
+}
+
+fn sync_visibility(app: &AppHandle, has_alert: bool) {
+    let (Some(state), Some(w)) = (app.try_state::<AppState>(), app.get_webview_window("main")) else {
+        return;
+    };
+    let shown = w.is_visible().unwrap_or(false);
+    match alerts::visibility_change(state.user_visible.load(Ordering::SeqCst), has_alert, shown) {
+        Some(true) => {
+            let _ = w.show();
+        }
+        Some(false) => {
+            let _ = w.hide();
+        }
+        None => {}
+    }
 }
 
 fn animate_tray(app: &AppHandle, shared: Arc<Shared>) {
@@ -140,6 +172,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         Err(e) => (AppConfig::default(), Some(format!("{e:#}"))),
     };
     let prefs = config.ui.clone();
+    let (task_book, tasks_error) = tasks::load(&dir, now_ms());
     let emitter = handle.clone();
     let shared = Arc::new(Shared {
         store: Mutex::new(SessionStore::new(config.happy_seconds * 1_000, config.sleep_minutes * 60_000)),
@@ -150,7 +183,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }),
         clock: Box::new(now_ms),
         peer_pid: Box::new(focus::pid_of_peer),
+        tasks: Mutex::new(task_book),
+        local_now: Box::new(task_commands::local_now),
     });
+    if let Some(e) = tasks_error {
+        shared.store.lock().unwrap().notice("Tarefas", &e, now_ms());
+    }
 
     let startup_error = match (config_error, start_server(&handle, shared.clone())) {
         (Some(e), _) => Some(error_snapshot("Erro na configuração", &e)),
@@ -165,8 +203,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         ui: Mutex::new(prefs.clone()),
         island_size: Mutex::new(INITIAL_SIZE),
         drag_origin: Mutex::new(None),
+        user_visible: AtomicBool::new(true),
     });
 
+    start_ticker(&handle, shared.clone());
     tray::build(&handle)?;
     if let Some(t) = tooltip {
         tray::set_tooltip(&handle, &t);
@@ -186,6 +226,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
+                app.state::<AppState>().user_visible.store(true, Ordering::SeqCst);
                 let _ = w.show();
             }
         }))
@@ -204,7 +245,13 @@ pub fn run() {
             settings::save_ui_prefs,
             settings::set_hooks,
             settings::set_autostart,
-            settings::set_island_visible
+            settings::set_island_visible,
+            window::set_keyboard_focus,
+            task_commands::list_tasks,
+            task_commands::save_task,
+            task_commands::set_task_done,
+            task_commands::snooze_alert,
+            task_commands::delete_task
         ])
         .setup(setup)
         .run(tauri::generate_context!())

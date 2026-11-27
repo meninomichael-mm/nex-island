@@ -567,6 +567,7 @@ name = "claude-island"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "island-core",
  "serde",
  "serde_json",
@@ -1888,6 +1889,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "chrono",
  "rand",
  "reqwest",
  "serde",

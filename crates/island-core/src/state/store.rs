@@ -20,7 +20,16 @@ pub struct SessionStore {
     sleep_ms: u64,
     sessions: HashMap<String, Session>,
     asleep: bool,
+    notice: Option<Notice>,
 }
+
+struct Notice {
+    title: String,
+    detail: String,
+    until: u64,
+}
+
+const NOTICE_MS: u64 = 10_000;
 
 fn default_title(state: FaceState) -> &'static str {
     match state {
@@ -43,7 +52,11 @@ fn joined(prefix: &str, text: &str) -> String {
 
 impl SessionStore {
     pub fn new(happy_ms: u64, sleep_ms: u64) -> Self {
-        Self { happy_ms, sleep_ms, sessions: HashMap::new(), asleep: true }
+        Self { happy_ms, sleep_ms, sessions: HashMap::new(), asleep: true, notice: None }
+    }
+
+    pub fn notice(&mut self, title: &str, detail: &str, now_ms: u64) {
+        self.notice = Some(Notice { title: title.into(), detail: detail.into(), until: now_ms + NOTICE_MS });
     }
 
     pub fn apply(&mut self, s: &SessionRef, e: &HookEvent, now_ms: u64) {
@@ -103,6 +116,10 @@ impl SessionStore {
                 changed = true;
             }
         }
+        if self.notice.as_ref().is_some_and(|n| now_ms > n.until) {
+            self.notice = None;
+            changed = true;
+        }
         let asleep = self.is_asleep(now_ms);
         if asleep != self.asleep {
             self.asleep = asleep;
@@ -135,14 +152,26 @@ impl SessionStore {
                 detail: s.detail.clone(),
                 updated_at: s.updated_at,
             });
+        let notice = self.notice.as_ref().filter(|n| now_ms <= n.until).map(|n| SessionView {
+            session_id: String::new(),
+            project: String::new(),
+            state: FaceState::Error,
+            source: None,
+            title: n.title.clone(),
+            detail: n.detail.clone(),
+            updated_at: now_ms,
+        });
+        let primary = notice.or(primary);
         let face = if !decisions.is_empty() {
             FaceState::Surprised
+        } else if primary.as_ref().is_some_and(|p| p.state == FaceState::Error && p.session_id.is_empty()) {
+            FaceState::Error
         } else if self.is_asleep(now_ms) {
             FaceState::Sleeping
         } else {
             primary.as_ref().map_or(FaceState::Sleeping, |p| p.state)
         };
-        IslandSnapshot { face, primary, decisions, sessions: self.sessions.len() }
+        IslandSnapshot { face, primary, decisions, sessions: self.sessions.len(), alerts: vec![], overdue: false }
     }
 
     pub fn cwd_of(&self, session_id: &str) -> Option<String> {
@@ -179,6 +208,31 @@ mod tests {
 
     fn ask(tool: &str, summary: &str) -> HookEvent {
         HookEvent::PermissionRequest { tool_name: tool.into(), summary: summary.into() }
+    }
+
+    #[test]
+    fn notice_shows_error_for_ten_seconds() {
+        let mut st = store();
+        st.notice("Tarefas", "arquivo inválido", 1_000);
+        let snap = st.snapshot(vec![], 10_000);
+        assert_eq!(snap.face, FaceState::Error);
+        let p = snap.primary.unwrap();
+        assert_eq!(p.title, "Tarefas");
+        assert_eq!(p.detail, "arquivo inválido");
+        assert_eq!(p.source, None);
+        assert!(!st.tick(10_000));
+        assert!(st.tick(11_001));
+        assert_ne!(st.snapshot(vec![], 11_001).face, FaceState::Error);
+    }
+
+    #[test]
+    fn notice_does_not_hide_decisions() {
+        let mut st = store();
+        st.notice("Tarefas", "x", 1_000);
+        let d = DecisionView { id: "d".into(), session_id: "a".into(), project: "p".into(), tool_name: "Bash".into(), summary: "ls".into(), created_at: 1 };
+        let snap = st.snapshot(vec![d], 2_000);
+        assert_eq!(snap.face, FaceState::Surprised);
+        assert_eq!(snap.decisions.len(), 1);
     }
 
     #[test]
