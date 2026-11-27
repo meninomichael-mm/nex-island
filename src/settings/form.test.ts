@@ -122,7 +122,7 @@ describe('customize tab', () => {
     renderSettings(root, view({ prefs: { ...view().prefs, themes: { ...CLASSIC_THEMES, thinking: 'xmas' } } }), makeActions());
     expect(field<HTMLSelectElement>('theme-thinking').value).toBe('xmas');
     expect(field<HTMLSelectElement>('theme-idle').value).toBe('classic');
-    expect(field<HTMLSelectElement>('theme-idle').options).toHaveLength(4);
+    expect(field<HTMLSelectElement>('theme-idle').options).toHaveLength(8);
     expect(root.querySelectorAll('.preview')).toHaveLength(6);
     expect(root.querySelector('.preview[data-face="thinking"] .island.t-xmas.s-thinking')).not.toBeNull();
   });
@@ -133,6 +133,22 @@ describe('customize tab', () => {
     change(field<HTMLSelectElement>('theme-happy'), 'cat');
     expect(actions.savePrefs).toHaveBeenCalledWith({ ...view().prefs, themes: { ...CLASSIC_THEMES, happy: 'cat' } });
     expect(root.querySelector('.preview[data-face="happy"] .island.t-cat')).not.toBeNull();
+  });
+
+  it('groups the anime themes in the picker', () => {
+    renderSettings(root, view(), makeActions());
+    const groups = (name: string) => [...field<HTMLSelectElement>(name).querySelectorAll('optgroup')];
+    expect(groups('theme-idle').map((g) => g.label)).toEqual(['Kimetsu no Yaiba', 'Naruto']);
+    expect([...groups('theme-idle')[0].querySelectorAll('option')].map((o) => o.value)).toEqual(['nezuko', 'muzan', 'douma']);
+    expect([...groups('theme-idle')[1].querySelectorAll('option')].map((o) => o.value)).toEqual(['madara']);
+    expect(groups('theme-all').map((g) => g.label)).toEqual(['Kimetsu no Yaiba', 'Naruto']);
+  });
+
+  it('saves an anime theme for a single face', () => {
+    const actions = makeActions();
+    renderSettings(root, view(), actions);
+    change(field<HTMLSelectElement>('theme-error'), 'madara');
+    expect(actions.savePrefs).toHaveBeenCalledWith({ ...view().prefs, themes: { ...CLASSIC_THEMES, error: 'madara' } });
   });
 
   it('apply to all sets every face and resets the picker', () => {

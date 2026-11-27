@@ -255,6 +255,11 @@ describe('render', () => {
     expect(root.querySelector('.island')!.classList.contains('t-xmas')).toBe(true);
   });
 
+  it('applies an anime theme', () => {
+    render(root, withSession('thinking'), expanded, makeActions(), { ...CLASSIC_THEMES, thinking: 'douma' });
+    expect(root.querySelector('.island')!.classList.contains('t-douma')).toBe(true);
+  });
+
   it('swaps the theme class when the face changes', () => {
     const themes = { ...CLASSIC_THEMES, thinking: 'xmas' as const, happy: 'cat' as const };
     render(root, withSession('thinking'), expanded, makeActions(), themes);

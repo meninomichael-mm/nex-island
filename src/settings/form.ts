@@ -34,7 +34,13 @@ const NOOP_ACTIONS: IslandActions = {
   remove: noop,
 };
 
-const THEME_OPTIONS = THEMES.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
+const themeOption = (t: (typeof THEMES)[number]) => `<option value="${t.key}">${t.label}</option>`;
+const THEME_GROUPS = [...new Set(THEMES.flatMap((t) => (t.group ? [t.group] : [])))];
+const THEME_OPTIONS =
+  THEMES.filter((t) => !t.group).map(themeOption).join('') +
+  THEME_GROUPS.map(
+    (g) => `<optgroup label="${g}">${THEMES.filter((t) => t.group === g).map(themeOption).join('')}</optgroup>`,
+  ).join('');
 
 const FACE_ROWS = FACES.map(
   (f) => `<div class="face-row">

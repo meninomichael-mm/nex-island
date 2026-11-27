@@ -53,6 +53,10 @@ pub enum Theme {
     Xmas,
     Pixel,
     Cat,
+    Nezuko,
+    Muzan,
+    Douma,
+    Madara,
 }
 
 impl<'de> Deserialize<'de> for Theme {
@@ -62,6 +66,10 @@ impl<'de> Deserialize<'de> for Theme {
             "xmas" => Theme::Xmas,
             "pixel" => Theme::Pixel,
             "cat" => Theme::Cat,
+            "nezuko" => Theme::Nezuko,
+            "muzan" => Theme::Muzan,
+            "douma" => Theme::Douma,
+            "madara" => Theme::Madara,
             _ => Theme::Classic,
         })
     }
@@ -217,6 +225,24 @@ mod tests {
         assert!(text.contains("\"shape\": \"notch\""));
         assert!(text.contains("\"default_size\": \"minimal\""));
         assert!(text.contains("\"happy\": \"cat\""));
+        assert_eq!(load_or_create(dir.path()).unwrap(), cfg);
+    }
+
+    #[test]
+    fn anime_themes_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cfg = load_or_create(dir.path()).unwrap();
+        cfg.ui.themes = FaceThemes {
+            idle: Theme::Nezuko,
+            thinking: Theme::Muzan,
+            happy: Theme::Douma,
+            error: Theme::Madara,
+            ..FaceThemes::default()
+        };
+        save(dir.path(), &cfg).unwrap();
+        let text = std::fs::read_to_string(dir.path().join("config.json")).unwrap();
+        assert!(text.contains("\"idle\": \"nezuko\""));
+        assert!(text.contains("\"error\": \"madara\""));
         assert_eq!(load_or_create(dir.path()).unwrap(), cfg);
     }
 

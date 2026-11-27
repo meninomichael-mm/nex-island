@@ -3,3 +3,7 @@ import './tasks.css';
 import './themes/xmas.css';
 import './themes/pixel.css';
 import './themes/cat.css';
+import './themes/nezuko.css';
+import './themes/muzan.css';
+import './themes/douma.css';
+import './themes/madara.css';

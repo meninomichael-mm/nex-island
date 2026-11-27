@@ -31,4 +31,11 @@ describe('startBlinking', () => {
     vi.advanceTimersByTime(1_800);
     expect(el.classList.contains('blink')).toBe(false);
   });
+
+  it('does not blink in the muzan theme, whose eyes are tilted', () => {
+    el.className = 'island s-idle t-muzan';
+    stop = startBlinking(el);
+    vi.advanceTimersByTime(1_800);
+    expect(el.classList.contains('blink')).toBe(false);
+  });
 });

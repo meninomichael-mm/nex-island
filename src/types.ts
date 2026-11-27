@@ -64,7 +64,7 @@ export interface TaskInput {
   leadMinutes: number;
 }
 
-export type Theme = 'classic' | 'xmas' | 'pixel' | 'cat';
+export type Theme = 'classic' | 'xmas' | 'pixel' | 'cat' | 'nezuko' | 'muzan' | 'douma' | 'madara';
 export type FaceThemes = Record<Face, Theme>;
 
 export type Shape = 'floating' | 'notch';

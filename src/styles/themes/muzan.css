@@ -1,0 +1,59 @@
+.island.t-muzan { --eye: #ff2238; --glow: rgba(255, 30, 60, .45); --pupil: #1a0004; }
+.island.t-muzan .face-inner { gap: 12px; }
+.island.t-muzan .eye {
+  position: relative; width: 26px; height: 13px; border-radius: 100% 0;
+  background: radial-gradient(circle at 50% 50%, #ff8a95 0 2px, var(--eye) 4px, #8e0716 9px);
+  box-shadow: 0 0 6px var(--glow), 0 0 14px var(--glow);
+  animation: muzan-breathe 3.6s ease-in-out infinite;
+}
+.island.t-muzan .eye:first-child { transform: rotate(-12deg); }
+.island.t-muzan .eye:nth-child(2) { transform: scaleX(-1) rotate(-12deg); }
+.island.t-muzan .eye::after {
+  content: ""; position: absolute; left: 50%; top: 1px; width: 2.5px; height: 11px; margin-left: -1.25px;
+  border-radius: 2px; background: var(--pupil); transition: all .3s;
+}
+.island.t-muzan .mouth { opacity: 0; }
+@keyframes muzan-breathe {
+  0%, 100% { box-shadow: 0 0 6px var(--glow), 0 0 12px var(--glow); }
+  50% { box-shadow: 0 0 12px var(--glow), 0 0 26px var(--glow); }
+}
+
+.island.t-muzan.s-thinking .eye { height: 10px; }
+.island.t-muzan.s-thinking .eye::after { top: 0; height: 10px; animation: muzan-look 3.2s ease-in-out infinite; }
+.island.t-muzan.s-thinking .eye:nth-child(2)::after { animation-delay: -1.6s; }
+@keyframes muzan-look { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+
+.island.t-muzan.s-happy .eye { height: 7px; }
+.island.t-muzan.s-happy .eye::after { top: 0; height: 7px; }
+.island.t-muzan.expanded.s-happy .mouth {
+  opacity: .85; width: 16px; height: 4px; margin-left: -2px; bottom: -8px;
+  border-bottom-width: 2px; border-radius: 0 0 12px 2px; transform: rotate(-6deg);
+}
+
+.island.t-muzan.s-surprised { --eye: #ff1430; --glow: rgba(255, 20, 50, .75); }
+.island.t-muzan.s-surprised .eye { width: 28px; height: 17px; animation: pulse .9s ease-in-out infinite; }
+.island.t-muzan.s-surprised .eye::after { width: 1.5px; margin-left: -.75px; top: 1px; height: 15px; }
+
+.island.t-muzan.s-error { --eye: #c0001a; --glow: rgba(200, 0, 30, .8); }
+.island.t-muzan.s-error .eye { height: 8px; animation: none; box-shadow: 0 0 10px var(--glow), 0 0 22px var(--glow); }
+.island.t-muzan.s-error .eye:first-child { transform: translateY(2px) rotate(16deg); }
+.island.t-muzan.s-error .eye:nth-child(2) { transform: translateY(2px) scaleX(-1) rotate(16deg); }
+.island.t-muzan.s-error .eye::after { top: 0; height: 8px; width: 1.5px; margin-left: -.75px; }
+.island.t-muzan.expanded.s-error .head {
+  display: block; top: -14px; width: 10px; height: 16px;
+  border-left: 2px solid #c0001a; border-radius: 40% 0 0 60%; box-shadow: -3px 4px 0 -1px #c0001a;
+}
+.island.t-muzan.s-error .head-l { left: -8px; transform: scaleX(-1); }
+.island.t-muzan.s-error .head-r { right: -8px; }
+.island.t-muzan.s-error .face-inner { animation: muzan-shake .3s linear infinite; }
+@keyframes muzan-shake {
+  0%, 100% { transform: scale(var(--s)); }
+  25% { transform: scale(var(--s)) translateX(-1.5px); }
+  75% { transform: scale(var(--s)) translateX(1.5px); }
+}
+
+.island.t-muzan.s-sleeping .eye { height: 3px; border-radius: 3px; opacity: .55; animation: none; background: var(--eye); }
+.island.t-muzan.s-sleeping .eye::after { display: none; }
+.island.t-muzan.s-sleeping .eye:first-child { transform: translateY(5px) rotate(-8deg); }
+.island.t-muzan.s-sleeping .eye:nth-child(2) { transform: translateY(5px) rotate(8deg); }
+.island.t-muzan.s-sleeping .zz { animation: zz 2.4s ease-in-out infinite; }
