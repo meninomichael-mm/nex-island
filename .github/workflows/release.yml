@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm test
+
+      - run: cargo test --workspace
+
+  release:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Claude Island v__VERSION__
+          releaseBody: |
+            Instalador para Windows (x64).
+
+            1. Baixar o `Claude Island_*_x64-setup.exe` abaixo e executar. O instalador não é assinado: em "O Windows protegeu o computador", clicar em **Mais informações → Executar assim mesmo**.
+            2. No app, ir em **Configurações → Instalar hooks**.
+            3. Reiniciar as sessões do Claude Code.
+          releaseDraft: false
+          prerelease: false
