@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tarefas - mockup</title>
+<link rel="stylesheet" href="/src/styles/face.css">
+<style>
+  body { margin: 0; padding: 32px; background: #2b2f36; font-family: "Segoe UI", sans-serif; color: #e8e8e8; overflow: auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 28px; color: #aab; font-size: 13px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 36px 48px; }
+  .frame { display: flex; flex-direction: column; gap: 10px; }
+  .frame h2 { font-size: 13px; font-weight: 600; margin: 0; color: #cfd3da; }
+  .frame small { color: #9aa; font-size: 12px; max-width: 440px; line-height: 1.4; }
+  .stage { position: relative; }
+  .island { position: relative; }
+  .island.compact { width: 300px; }
+  .task-btn {
+    margin-left: auto; width: 26px; height: 26px; border-radius: 13px; border: 0; padding: 0;
+    background: rgba(255,255,255,.08); color: #e8e8e8; font: 14px/26px "Segoe UI Symbol", sans-serif; cursor: pointer; flex: none;
+  }
+  .task-btn:hover { background: rgba(255,255,255,.16); }
+  .task-btn .dot { position: absolute; margin: -2px 0 0 8px; width: 7px; height: 7px; border-radius: 50%; background: #ffb020; }
+  .island.expanded.panel { height: auto; min-height: 150px; }
+  .panel .info { color: #e8e8e8; font-size: 13px; }
+  .panel-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .panel-head .nav { border: 0; background: none; color: #aab; font-size: 15px; cursor: pointer; padding: 0 4px; }
+  .panel-head .day { font-weight: 600; font-size: 14px; }
+  .panel-head .day span { color: #8a8f98; font-weight: 400; }
+  .panel-head .new, .panel-head .close {
+    border: 0; border-radius: 12px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  }
+  .panel-head .new { margin-left: auto; background: #d97757; color: #fff; }
+  .panel-head .close { background: rgba(255,255,255,.08); color: #ccc; padding: 3px 8px; }
+  ul.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 170px; overflow: auto; }
+  ul.tasks li { display: grid; grid-template-columns: 18px 42px 1fr auto; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+  ul.tasks li:hover { background: rgba(255,255,255,.06); }
+  .check { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #8a8f98; box-sizing: border-box; }
+  li.done .check { background: #6fcf7f; border-color: #6fcf7f; }
+  li.done { opacity: .45; }
+  li.done .name { text-decoration: line-through; }
+  li.late .check { border-color: #ffb020; }
+  .time { font-variant-numeric: tabular-nums; color: #cfd3da; }
+  .meta { font-size: 11px; color: #8a8f98; white-space: nowrap; }
+  li.late .meta { color: #ffb020; }
+  .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  form.task { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; }
+  form.task label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #9aa; }
+  form.task .wide { grid-column: 1 / -1; }
+  form.task input, form.task textarea, form.task select {
+    background: #1b1d21; border: 1px solid #3a3e46; border-radius: 6px; color: #eee; padding: 5px 7px; font: 13px "Segoe UI", sans-serif;
+  }
+  form.task label { min-width: 0; }
+  form.task input, form.task textarea, form.task select { width: 100%; box-sizing: border-box; min-width: 0; }
+  form.task textarea { resize: none; height: 38px; }
+  form.task input:focus, form.task textarea:focus { outline: 1px solid #d97757; border-color: #d97757; }
+  .form-actions { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; margin-top: 2px; }
+  .form-actions button { border: 0; border-radius: 12px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
+  .btn-del { margin-right: auto; background: none; color: #ff7b7b; }
+  .btn-cancel { background: rgba(255,255,255,.08); color: #ccc; }
+  .btn-save { background: #d97757; color: #fff; }
+  .alert .when { color: #ffb020; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .alert .what { font-size: 16px; font-weight: 600; margin: 2px 0 4px; }
+  .alert .desc { color: #bbb; font-size: 13px; line-height: 1.35; }
+  .alert .row { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .alert .row { gap: 8px; }
+  .alert .later { border: 0; border-radius: 14px; padding: 5px 14px; background: rgba(255,255,255,.08); color: #ccc; cursor: pointer; }
+  .alert .ok { border: 0; border-radius: 14px; padding: 5px 16px; background: #6fcf7f; color: #102010; font-weight: 600; cursor: pointer; }
+  .alert .counter { position: absolute; top: 14px; right: 20px; font-size: 12px; color: #9aa; }
+</style>
+</head>
+<body>
+<h1>Tarefas no Claude Island</h1>
+<p class="lead">Mockup estático com o CSS real do island (face.css). Rosto Clássico em todos os quadros.</p>
+
+<div class="frames">
+
+  <div class="frame">
+    <h2>1. Minimal → hover → Compact com o botão Tarefas</h2>
+    <div class="stage">
+      <div class="island compact s-idle t-classic">
+        <div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div><div class="mouth"></div></div></div>
+        <div class="info"><div class="headline"><span class="title">Tudo tranquilo</span></div></div>
+        <button class="task-btn" title="Tarefas">☰<i class="dot"></i></button>
+      </div>
+    </div>
+    <small>Ícone sempre no fim do compact. O ponto laranja aparece quando há tarefa em aberto com alerta dispensado (Depois). Clique no island fora do ícone não faz mais nada.</small>
+  </div>
+
+  <div class="frame">
+    <h2>2. Lista do dia</h2>
+    <div class="stage">
+      <div class="island expanded panel s-idle t-classic">
+        <div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div><div class="mouth"></div></div></div>
+        <div class="info">
+          <div class="panel-head">
+            <button class="nav">‹</button><span class="day">Hoje <span>· qui 26/11</span></span><button class="nav">›</button>
+            <button class="new">+ Nova</button><button class="close">✕</button>
+          </div>
+          <ul class="tasks">
+            <li class="late"><i class="check"></i><span class="time">10:00</span><span class="name">Atualizar planilha</span><span class="meta">atrasada · 25/11</span></li>
+            <li><i class="check"></i><span class="time">16:00</span><span class="name">Reunião de deploy</span><span class="meta">alerta 15:55</span></li>
+            <li><i class="check"></i><span class="time">17:30</span><span class="name">Enviar relatório</span><span class="meta">alerta 17:25</span></li>
+            <li class="done"><i class="check"></i><span class="time">09:00</span><span class="name">Revisar PR #377</span><span class="meta"></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <small>Em aberto por horário, atrasadas no topo, concluídas embaixo e apagadas. ‹ › troca o dia; clicar em "Hoje" volta. Clicar na bolinha conclui; clicar na linha edita.</small>
+  </div>
+
+  <div class="frame">
+    <h2>3. Nova tarefa / editar</h2>
+    <div class="stage">
+      <div class="island expanded panel s-idle t-classic">
+        <div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div><div class="mouth"></div></div></div>
+        <div class="info">
+          <form class="task">
+            <label class="wide">Nome<input value="Reunião de deploy"></label>
+            <label class="wide">Descrição<textarea>Validar checklist com o time de infra</textarea></label>
+            <label>Data<input value="26/11/2026"></label>
+            <label>Horário<input value="16:00"></label>
+            <label>Alerta<select><option>5 min antes</option></select></label>
+            <div class="form-actions"><button type="button" class="btn-del">Excluir</button><button type="button" class="btn-cancel">Cancelar</button><button type="button" class="btn-save">Salvar</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <small>Data vem com hoje; alerta padrão 5 min antes. Excluir só aparece ao editar. Enquanto o formulário está aberto o island aceita teclado; Esc cancela.</small>
+  </div>
+
+  <div class="frame">
+    <h2>4. Alerta no horário</h2>
+    <div class="stage">
+      <div class="island expanded panel alert s-surprised t-classic">
+        <div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div><div class="mouth"></div></div></div>
+        <div class="info">
+          <div class="when">EM 5 MIN · 16:00</div>
+          <div class="what">Reunião de deploy</div>
+          <div class="desc">Validar checklist com o time de infra</div>
+          <div class="row"><button class="later">Depois</button><button class="ok">Confirmar</button></div>
+        </div>
+        <span class="counter">1/2</span>
+      </div>
+    </div>
+    <small>Rosto "Precisa de você" no tema escolhido. Confirmar conclui a tarefa; Depois fecha o alerta e a tarefa fica atrasada na lista. Com dois alertas, o segundo aparece em seguida (1/2). Se o Claude pedir aprovação, a aprovação passa na frente e o alerta volta depois.</small>
+  </div>
+
+</div>
+</body>
+</html>

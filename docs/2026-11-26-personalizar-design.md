@@ -9,19 +9,24 @@ O rosto da ilha tem um único visual. A ideia é personalizar por época e por g
 - A janela Configurações passa a ter duas abas:
   - **Geral:** o conteúdo atual.
   - **Personalizar:** a nova aba.
-- Há quatro temas, cada um com as 6 expressões (Ocioso, Pensando, Pronto, Precisa de você, Erro e Dormindo). A referência visual é [mockups/temas.html](mockups/temas.html).
+- Há oito temas, cada um com as 6 expressões (Ocioso, Pensando, Pronto, Precisa de você, Erro e Dormindo). Referências visuais: [mockups/temas.html](mockups/temas.html) e [mockups/kimetsu.html](mockups/kimetsu.html).
 
-  | Tema | Chave | Visual |
-  | --- | --- | --- |
-  | Clássico | `classic` | O rosto atual. |
-  | Natal | `xmas` | Gorro, neve e enfeites. |
-  | Pixel retrô | `pixel` | Blocos verdes, linhas de CRT e animação quadro a quadro. |
-  | Gatinho | `cat` | Orelhas, pupilas em fenda e bigodes na altura dos olhos, sem boca. |
+  | Tema | Grupo | Chave | Visual |
+  | --- | --- | --- | --- |
+  | Clássico | — | `classic` | O rosto atual. |
+  | Natal | — | `xmas` | Gorro, neve e enfeites. |
+  | Pixel retrô | — | `pixel` | Blocos verdes, linhas de CRT e animação quadro a quadro. |
+  | Gatinho | — | `cat` | Orelhas, pupilas em fenda e bigodes na altura dos olhos, sem boca. |
+  | Nezuko | Kimetsu no Yaiba | `nezuko` | Olhos rosa com pupila em fenda e bambu na boca. |
+  | Muzan | Kimetsu no Yaiba | `muzan` | Olhos vermelhos, amendoados e inclinados; sem piscada aleatória. |
+  | Douma | Kimetsu no Yaiba | `douma` | Íris arco-íris com kanji, sorriso fixo e gelo caindo. |
+  | Madara | Naruto | `madara` | Sharingan, Mangekyō Eterno e Rinnegan conforme a expressão. |
 
+- Os temas com grupo aparecem no seletor dentro de um grupo com o nome da obra, depois dos temas sem grupo. Detalhes em [2026-11-26-kimetsu-naruto-design.md](2026-11-26-kimetsu-naruto-design.md).
 - A aba Personalizar lista as 6 expressões. Cada linha tem:
   - o nome da expressão;
   - uma prévia animada;
-  - um seletor com os 4 temas.
+  - um seletor com os 8 temas.
 - No topo da aba, o seletor **"Aplicar a todas"** coloca o mesmo tema nas 6 expressões de uma vez.
 - Toda alteração vale na hora, sem botão de salvar, como no resto da tela.
 - Na ilha, cada expressão usa o tema escolhido para ela. Exemplo: com Pensando = Natal e Pronto = Gatinho, a ilha troca de tema ao terminar o trabalho.
