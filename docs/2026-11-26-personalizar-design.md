@@ -18,7 +18,7 @@ O rosto da ilha tem um único visual. A ideia é personalizar por época e por g
   | Pixel retrô | — | `pixel` | Blocos verdes, linhas de CRT e animação quadro a quadro. |
   | Gatinho | — | `cat` | Orelhas, pupilas em fenda e bigodes na altura dos olhos, sem boca. |
   | Nezuko | Kimetsu no Yaiba | `nezuko` | Olhos rosa com pupila em fenda e bambu na boca. |
-  | Muzan | Kimetsu no Yaiba | `muzan` | Olhos vermelhos, amendoados e inclinados; sem piscada aleatória. |
+  | Muzan | Kimetsu no Yaiba | `muzan` | Olhar de fúria com esclera injetada, íris vermelha e sorriso com presas; sem piscada aleatória. |
   | Douma | Kimetsu no Yaiba | `douma` | Íris arco-íris com kanji, sorriso fixo e gelo caindo. |
   | Madara | Naruto | `madara` | Sharingan, Mangekyō Eterno e Rinnegan conforme a expressão. |
 

@@ -15,7 +15,7 @@ Ampliar a personalização do rosto com olhares de personagens de anime, agrupad
 | Tema | Chave | Visual |
 | --- | --- | --- |
 | Nezuko | `nezuko` | Olhos rosa com pupila em fenda; bambu na boca; bochechas coradas em Pronto e Dormindo; marcas de oni (chifrinhos) no Erro; cabeça tombada ao dormir. |
-| Muzan | `muzan` | Olhos vermelhos amendoados e inclinados, pupila em fenda, brilho "respirando"; sem boca, exceto sorriso de canto em Pronto; pupila contraída em Precisa de você; chifrinhos e tremor no Erro. |
+| Muzan | `muzan` | Olhar de fúria: esclera clara com veias vermelhas e contorno escuro, íris vermelha pequena com pupila em fenda, olhos inclinados para dentro e brilho "respirando". No Expandido, sorriso largo com presas (mais largo em Pronto, fechado em Pensando, dentes cerrados no Erro). Íris e pupila contraídas em Precisa de você; chifrinhos e tremor no Erro. |
 | Douma | `douma` | Íris arco-íris com os kanji 上弦 e 弐; sorriso fixo em todas as expressões, inclusive no Erro; cristais de gelo caindo, mais rápidos em Precisa de você e Erro. |
 | Madara | `madara` | Sharingan de 3 tomoe (Ocioso); tomoe girando (Pensando); Rinnegan com sorriso de canto (Pronto); Mangekyō Eterno girando (Precisa de você); Mangekyō com lágrima de sangue e tremor (Erro). |
 
