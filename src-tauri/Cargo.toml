@@ -1,6 +1,6 @@
 [package]
 name = "claude-island"
-version = "0.2.0"
+version = "0.3.0"
 description = "Claude Code status island for Windows"
 authors = ["Michael Santos"]
 edition = "2024"
