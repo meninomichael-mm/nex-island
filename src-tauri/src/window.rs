@@ -106,9 +106,16 @@ pub fn place(window: &WebviewWindow, width: f64, height: f64, prefs: &UiPrefs) -
     let Some(m) = layout::pick_monitor(&monitors, prefs.monitor.as_deref()) else {
         return Ok(());
     };
-    let (x, y) = layout::island_origin(m, width, height, prefs);
-    window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32))?;
-    window.set_size(PhysicalSize::new((width * m.scale).round() as u32, (height * m.scale).round() as u32))?;
+    let (x, y, w, h) = layout::island_rect(m, width, height, prefs);
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+        if unsafe { SetWindowPos(hwnd, None, x, y, w as i32, h as i32, SWP_NOZORDER | SWP_NOACTIVATE) }.is_ok() {
+            return Ok(());
+        }
+    }
+    window.set_position(PhysicalPosition::new(x, y))?;
+    window.set_size(PhysicalSize::new(w, h))?;
     Ok(())
 }
 

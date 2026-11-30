@@ -1,7 +1,6 @@
 use crate::config::{Anchor, Shape, UiPrefs};
 
 pub const REFERENCE_WIDTH: f64 = 348.0;
-pub const EXPANDED_WIDTH: f64 = 488.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonitorBox {
@@ -17,9 +16,7 @@ pub struct MonitorBox {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placement {
     pub monitor: String,
-    pub anchor: Anchor,
-    pub left: f64,
-    pub right: f64,
+    pub center: f64,
     pub y: f64,
 }
 
@@ -33,15 +30,28 @@ fn clamp(value: f64, min: f64, max: f64) -> f64 {
     value.min(max).max(min)
 }
 
+fn center_of(m: &MonitorBox, prefs: &UiPrefs) -> f64 {
+    let half_reference = REFERENCE_WIDTH * m.scale / 2.0;
+    match (prefs.center, prefs.anchor, prefs.right, prefs.left) {
+        (Some(c), ..) => c * m.scale,
+        (None, Anchor::Right, Some(r), _) => m.w - r * m.scale - half_reference,
+        (None, _, _, Some(l)) => l * m.scale + half_reference,
+        _ => m.w / 2.0,
+    }
+}
+
+pub fn island_rect(m: &MonitorBox, win_w: f64, win_h: f64, prefs: &UiPrefs) -> (i32, i32, u32, u32) {
+    let w = (win_w * m.scale).round();
+    let h = (win_h * m.scale).round();
+    let (_, top) = island_origin(m, w / m.scale, h / m.scale, prefs);
+    let left = clamp((m.x + center_of(m, prefs) - w / 2.0).round(), m.x, m.x + m.w - w);
+    (left as i32, top.round() as i32, w as u32, h as u32)
+}
+
 pub fn island_origin(m: &MonitorBox, win_w: f64, win_h: f64, prefs: &UiPrefs) -> (f64, f64) {
     let w = win_w * m.scale;
     let h = win_h * m.scale;
-    let centered = (m.w - REFERENCE_WIDTH * m.scale) / 2.0;
-    let wanted = match (prefs.anchor, prefs.right) {
-        (Anchor::Right, Some(r)) => m.w - r * m.scale - w,
-        _ => prefs.left.map(|l| l * m.scale).unwrap_or(centered),
-    };
-    let left = clamp(m.x + wanted, m.x, m.x + m.w - w);
+    let left = clamp(m.x + center_of(m, prefs) - w / 2.0, m.x, m.x + m.w - w);
     let top = match prefs.shape {
         Shape::Notch => m.y,
         Shape::Floating => clamp(m.y + prefs.y.unwrap_or(0.0) * m.scale, m.y, m.y + m.h - h),
@@ -59,14 +69,9 @@ pub fn placement_of(monitors: &[MonitorBox], x: f64, y: f64, w: f64, h: f64) -> 
     let cx = x + w / 2.0;
     let cy = y + h / 2.0;
     let m = monitors.iter().min_by(|a, b| distance(a, cx, cy).total_cmp(&distance(b, cx, cy)))?;
-    let left = x - m.x;
-    let right = m.x + m.w - (x + w);
-    let anchor = if left + EXPANDED_WIDTH * m.scale > m.w { Anchor::Right } else { Anchor::Left };
     Some(Placement {
         monitor: m.name.clone(),
-        anchor,
-        left: left / m.scale,
-        right: right / m.scale,
+        center: (cx - m.x) / m.scale,
         y: (y - m.y) / m.scale,
     })
 }
@@ -87,27 +92,49 @@ mod tests {
     fn centers_on_top_by_default() {
         let m = mon("A", 0.0, 1920.0, 1080.0, 1.0, true);
         assert_eq!(island_origin(&m, 348.0, 68.0, &UiPrefs::default()), (786.0, 0.0));
+        assert_eq!(island_origin(&m, 488.0, 182.0, &UiPrefs::default()).0, 716.0);
     }
 
     #[test]
-    fn default_left_edge_does_not_depend_on_window_width() {
+    fn grows_to_both_sides_around_saved_center() {
         let m = mon("A", 0.0, 1920.0, 1080.0, 1.0, true);
-        assert_eq!(island_origin(&m, 488.0, 182.0, &UiPrefs::default()).0, 786.0);
-        assert_eq!(island_origin(&m, 122.0, 62.0, &UiPrefs::default()).0, 786.0);
+        let prefs = UiPrefs { center: Some(500.0), ..UiPrefs::default() };
+        assert_eq!(island_origin(&m, 100.0, 62.0, &prefs).0, 450.0);
+        assert_eq!(island_origin(&m, 300.0, 62.0, &prefs).0, 350.0);
     }
 
     #[test]
     fn converts_logical_size_with_monitor_scale() {
         let m = &two()[1];
         assert_eq!(island_origin(m, 348.0, 68.0, &UiPrefs::default()), (2939.0, 0.0));
+        let prefs = UiPrefs { center: Some(300.0), ..UiPrefs::default() };
+        assert_eq!(island_origin(m, 200.0, 68.0, &prefs).0, 1920.0 + 450.0 - 150.0);
     }
 
     #[test]
-    fn uses_saved_left_and_top_when_floating() {
+    fn migrates_left_anchor_to_center() {
         let m = &two()[1];
         let prefs = UiPrefs { left: Some(400.0), y: Some(20.0), ..UiPrefs::default() };
         assert_eq!(island_origin(m, 348.0, 68.0, &prefs), (1920.0 + 600.0, 30.0));
-        assert_eq!(island_origin(m, 488.0, 182.0, &prefs).0, 1920.0 + 600.0);
+        assert_eq!(island_origin(m, 488.0, 182.0, &prefs).0, 1920.0 + 861.0 - 366.0);
+    }
+
+    #[test]
+    fn migrates_right_anchor_to_center() {
+        let m = mon("A", 0.0, 1920.0, 1080.0, 1.0, true);
+        let prefs = UiPrefs { anchor: Anchor::Right, right: Some(40.0), ..UiPrefs::default() };
+        assert_eq!(island_origin(&m, 348.0, 68.0, &prefs).0 + 174.0, 1706.0);
+        assert_eq!(island_origin(&m, 100.0, 62.0, &prefs).0 + 50.0, 1706.0);
+    }
+
+    #[test]
+    fn physical_rect_keeps_the_same_center_at_fractional_scale() {
+        let m = MonitorBox { name: "C".into(), x: 0.0, y: 0.0, w: 2400.0, h: 1350.0, scale: 1.25, primary: true };
+        let prefs = UiPrefs { center: Some(400.0), ..UiPrefs::default() };
+        let small = island_rect(&m, 106.0, 62.0, &prefs);
+        let wide = island_rect(&m, 348.0, 62.0, &prefs);
+        assert_eq!((small.2, small.3), (133, 78));
+        assert_eq!(2 * small.0 + small.2 as i32, 2 * wide.0 + wide.2 as i32);
     }
 
     #[test]
@@ -120,9 +147,9 @@ mod tests {
     #[test]
     fn keeps_island_inside_the_monitor() {
         let m = mon("A", 0.0, 1920.0, 1080.0, 1.0, true);
-        let left = UiPrefs { left: Some(-10.0), y: Some(-50.0), ..UiPrefs::default() };
+        let left = UiPrefs { center: Some(5.0), y: Some(-50.0), ..UiPrefs::default() };
         assert_eq!(island_origin(&m, 348.0, 68.0, &left), (0.0, 0.0));
-        let right = UiPrefs { left: Some(5000.0), y: Some(5000.0), ..UiPrefs::default() };
+        let right = UiPrefs { center: Some(5000.0), y: Some(5000.0), ..UiPrefs::default() };
         assert_eq!(island_origin(&m, 348.0, 68.0, &right), (1572.0, 1012.0));
     }
 
@@ -138,34 +165,10 @@ mod tests {
     }
 
     #[test]
-    fn placement_uses_monitor_under_the_island_center() {
+    fn placement_saves_logical_center() {
         let ms = two();
-        let p = placement_of(&ms, 1920.0 + 600.0, 30.0, 522.0, 102.0).unwrap();
-        assert_eq!((p.monitor.as_str(), p.left, p.y, p.anchor), ("B", 400.0, 20.0, Anchor::Left));
-    }
-
-    #[test]
-    fn right_anchor_keeps_the_right_edge_fixed() {
-        let m = mon("A", 0.0, 1920.0, 1080.0, 1.0, true);
-        let prefs = UiPrefs { anchor: Anchor::Right, right: Some(40.0), ..UiPrefs::default() };
-        assert_eq!(island_origin(&m, 106.0, 62.0, &prefs).0 + 106.0, 1880.0);
-        assert_eq!(island_origin(&m, 488.0, 182.0, &prefs).0 + 488.0, 1880.0);
-    }
-
-    #[test]
-    fn placement_anchors_left_when_the_expanded_island_fits() {
-        let ms = two();
-        let p = placement_of(&ms, 1000.0, 0.0, 348.0, 68.0).unwrap();
-        assert_eq!(p.anchor, Anchor::Left);
-        assert_eq!(p.left, 1000.0);
-    }
-
-    #[test]
-    fn placement_anchors_right_near_the_right_edge() {
-        let ms = two();
-        let p = placement_of(&ms, 1500.0, 0.0, 348.0, 68.0).unwrap();
-        assert_eq!(p.anchor, Anchor::Right);
-        assert_eq!(p.right, 1920.0 - 1848.0);
+        let p = placement_of(&ms, 2220.0, 30.0, 300.0, 102.0).unwrap();
+        assert_eq!((p.monitor.as_str(), p.center, p.y), ("B", 300.0, 20.0));
     }
 
     #[test]

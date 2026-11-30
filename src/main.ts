@@ -1,5 +1,5 @@
 import './styles/island';
-import type { Anchor, FaceThemes, IslandSnapshot, Shape, Task, TaskInput, UiPrefs, UsageView } from './types';
+import type { FaceThemes, IslandSnapshot, Shape, Task, TaskInput, UiPrefs, UsageView } from './types';
 import { hitRegion } from './view/region';
 import { startBlinking } from './view/blink';
 import { render, type IslandActions } from './view/render';
@@ -68,9 +68,8 @@ function updateHitRegion() {
   clearTimeout(regionTimer);
   void call('set_hit_region', { rect: null });
   regionTimer = setTimeout(() => {
-    const anchor = (root.dataset.anchor ?? 'left') as Anchor;
     const shape = (root.dataset.shape ?? 'floating') as Shape;
-    void call('set_hit_region', { rect: hitRegion(pill, pill.w + WINDOW_PAD.w, anchor, shape) });
+    void call('set_hit_region', { rect: hitRegion(pill, pill.w + WINDOW_PAD.w, shape) });
   }, SHRINK_DELAY_MS + 50);
 }
 
@@ -206,7 +205,6 @@ function draw() {
 
 function applyPrefs(prefs: UiPrefs) {
   root.dataset.shape = prefs.shape;
-  root.dataset.anchor = prefs.anchor;
   themes = { ...CLASSIC_THEMES, ...prefs.themes };
   ui = withDefaultSize(ui, prefs.default_size);
   draw();

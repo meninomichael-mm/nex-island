@@ -16,16 +16,12 @@ html, body {
 
 #root {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: flex-start;
   padding: 8px 24px 24px;
 }
 
 .shell { position: relative; display: flex; }
-#root[data-anchor="right"] { justify-content: flex-end; }
-#root[data-anchor="right"] .island.minimal,
-#root[data-anchor="right"] .island.compact { flex-direction: row-reverse; }
-#root[data-anchor="right"] .compact .info { justify-content: flex-end; }
 .ear { display: none; }
 
 #root[data-shape="notch"] { padding-top: 0; }
@@ -49,7 +45,7 @@ html, body {
   cursor: default;
   transition: width .5s var(--spring), height .5s var(--spring), border-radius .5s var(--spring), padding .5s var(--spring);
 }
-.island.minimal  { width: 58px;  height: 30px; padding: 0 16px; }
+.island.minimal  { width: 58px;  height: 30px; padding: 0 16px; justify-content: center; }
 .island.compact  { width: 300px; height: 30px; padding: 0 14px; }
 .island.minimal.has-source { width: 84px; }
 .island.expanded { width: 440px; height: 150px; padding: 18px 24px; border-radius: 34px; align-items: flex-start; }
@@ -149,7 +145,6 @@ html, body {
   80% { content: "✳"; }
   90% { content: "✢"; }
 }
-#root[data-anchor="right"] .source { margin-left: 0; margin-right: -4px; }
 .expanded .source { position: absolute; left: 92px; top: 20px; margin: 0; }
 
 .info { min-width: 0; flex: 1; }

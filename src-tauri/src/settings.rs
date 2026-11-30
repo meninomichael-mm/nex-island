@@ -1,4 +1,4 @@
-use island_core::config::{self, Shape, UiPrefs};
+use island_core::config::{self, Anchor, Shape, UiPrefs};
 use island_core::installer;
 use island_core::layout;
 use serde::Serialize;
@@ -111,9 +111,10 @@ pub fn end_drag(window: WebviewWindow, app: AppHandle, state: State<AppState>) -
     };
     let mut prefs = state.ui.lock().unwrap().clone();
     prefs.monitor = Some(p.monitor);
-    prefs.anchor = p.anchor;
-    prefs.left = Some(p.left);
-    prefs.right = Some(p.right);
+    prefs.anchor = Anchor::Left;
+    prefs.left = None;
+    prefs.right = None;
+    prefs.center = Some(p.center);
     if prefs.shape == Shape::Floating {
         prefs.y = Some(p.y);
     }

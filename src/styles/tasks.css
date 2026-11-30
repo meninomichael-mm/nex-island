@@ -14,6 +14,7 @@
 .claude-btn:hover { background: #3a2620; transform: scale(1.08); }
 .task-btn:hover { background: #2e2e2e; transform: scale(1.08); }
 .claude-btn[hidden], .task-btn[hidden] { display: none; }
+.island:not(.compact) .btn-stack { display: none; }
 .task-btn .dot { position: absolute; top: -1px; right: -1px; width: 7px; height: 7px; border-radius: 50%; background: #ffb020; }
 .task-btn .dot[hidden] { display: none; }
 .compact .info { flex: 1; }

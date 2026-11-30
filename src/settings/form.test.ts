@@ -5,7 +5,7 @@ import { renderSettings, type SettingsActions } from './form';
 import { CLASSIC_THEMES } from '../view/themes';
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
-  prefs: { shape: 'floating', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES, session_dir: null },
+  prefs: { shape: 'floating', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, center: 700, themes: CLASSIC_THEMES, session_dir: null },
   monitors: [
     { name: 'A', label: 'Monitor 1 · 1920×1080 · principal' },
     { name: 'B', label: 'Monitor 2 · 1707×960' },
@@ -72,7 +72,7 @@ describe('renderSettings', () => {
     const actions = makeActions();
     renderSettings(root, view(), actions);
     change(field<HTMLSelectElement>('shape'), 'notch');
-    expect(actions.savePrefs).toHaveBeenCalledWith({ shape: 'notch', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES, session_dir: null });
+    expect(actions.savePrefs).toHaveBeenCalledWith({ shape: 'notch', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, center: 700, themes: CLASSIC_THEMES, session_dir: null });
   });
 
   it('saves the default size', () => {
@@ -86,14 +86,14 @@ describe('renderSettings', () => {
     const actions = makeActions();
     renderSettings(root, view(), actions);
     change(field<HTMLSelectElement>('monitor'), 'A');
-    expect(actions.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ monitor: 'A', anchor: 'left', left: null, right: null, y: null }));
+    expect(actions.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ monitor: 'A', anchor: 'left', left: null, right: null, center: null, y: null }));
   });
 
   it('center button resets the position on the current monitor', () => {
     const actions = makeActions();
     renderSettings(root, view(), actions);
     root.querySelector<HTMLButtonElement>('[data-action="center"]')!.click();
-    expect(actions.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ monitor: 'B', anchor: 'left', left: null, right: null, y: null }));
+    expect(actions.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ monitor: 'B', anchor: 'left', left: null, right: null, center: null, y: null }));
   });
 
   it('toggles hooks and updates the button label', async () => {

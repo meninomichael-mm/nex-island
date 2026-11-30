@@ -78,6 +78,7 @@ export interface UiPrefs {
   anchor: Anchor;
   left: number | null;
   right: number | null;
+  center: number | null;
   y: number | null;
   themes: FaceThemes;
   session_dir: string | null;

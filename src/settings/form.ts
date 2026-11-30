@@ -10,7 +10,7 @@ export interface SettingsActions {
   setVisible(visible: boolean): Promise<boolean>;
 }
 
-const UNPLACED = { anchor: 'left', left: null, right: null, y: null } as const;
+const UNPLACED = { anchor: 'left', left: null, right: null, center: null, y: null } as const;
 
 const noop = () => undefined;
 const NOOP_ACTIONS: IslandActions = {
