@@ -1,5 +1,5 @@
 import './styles/island';
-import type { Anchor, FaceThemes, IslandSnapshot, Shape, Task, TaskInput, UiPrefs } from './types';
+import type { Anchor, FaceThemes, IslandSnapshot, Shape, Task, TaskInput, UiPrefs, UsageView } from './types';
 import { hitRegion } from './view/region';
 import { startBlinking } from './view/blink';
 import { render, type IslandActions } from './view/render';
@@ -15,6 +15,7 @@ import {
   nextUiState,
   openForm,
   openPanel,
+  openUsage,
   PANEL_LEAVE_MS,
   PILL_SIZE,
   settle,
@@ -22,7 +23,7 @@ import {
   withDefaultSize,
   type UiState,
 } from './view/ui-state';
-import { sampleTasks, samples } from './dev/samples';
+import { sampleTasks, sampleUsage, samples } from './dev/samples';
 import { CLASSIC_THEMES } from './view/themes';
 
 const isTauri = '__TAURI_INTERNALS__' in window;
@@ -33,6 +34,7 @@ let themes: FaceThemes = CLASSIC_THEMES;
 let snap: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false };
 let tasks: Task[] = [];
 let formError = '';
+let usage: UsageView | null = null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -42,6 +44,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   if (!isTauri) {
     console.info('[dev] invoke', cmd, args);
     if (cmd === 'list_tasks') return sampleTasks(today(), isoDate(new Date(Date.now() - 86_400_000))) as T;
+    if (cmd === 'get_usage') return sampleUsage(new Date()) as T;
     return undefined;
   }
   const { invoke } = await import('@tauri-apps/api/core');
@@ -130,11 +133,22 @@ const actions: IslandActions = {
   deny: (id) => void call('resolve_decision', { id, approve: false }),
   openSession: (sessionId) => void call('open_session', { sessionId }),
   hover: (inside) => {
-    ui = hover(ui, inside);
+    ui = hover(ui, inside, snap);
     armLeaveTimer();
     draw();
   },
   openTasks: () => move(openPanel(ui, today())),
+  newSession: () => void call('new_claude_session'),
+  showUsage: () => {
+    if (ui.panel !== 'none') return;
+    usage = null;
+    update(openUsage(ui));
+    void call<UsageView>('get_usage').then((view) => {
+      if (ui.panel !== 'usage' || !view) return;
+      usage = view;
+      draw();
+    });
+  },
   close: () => update(closePanel(ui)),
   shiftDay: (delta) => move(shiftDay(ui, delta)),
   goToday: () => move(goToday(ui, today())),
@@ -183,7 +197,7 @@ const actions: IslandActions = {
 };
 
 function draw() {
-  const size = render(root, snap, ui, actions, themes, { tasks, today: today(), formError });
+  const size = render(root, snap, ui, actions, themes, { tasks, today: today(), formError, usage });
   if (size.w !== pill.w || size.h !== pill.h) {
     pill = size;
     resizeWindow();

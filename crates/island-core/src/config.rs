@@ -97,6 +97,7 @@ pub struct UiPrefs {
     pub right: Option<f64>,
     pub y: Option<f64>,
     pub themes: FaceThemes,
+    pub session_dir: Option<String>,
 }
 
 impl Default for AppConfig {
@@ -198,6 +199,16 @@ mod tests {
     }
 
     #[test]
+    fn ui_prefs_without_session_dir_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("config.json"), r#"{"ui":{"shape":"notch"}}"#).unwrap();
+        let cfg = load_or_create(dir.path()).unwrap();
+        assert_eq!(cfg.ui.session_dir, None);
+        let json: serde_json::Value = serde_json::to_value(&cfg.ui).unwrap();
+        assert!(json["session_dir"].is_null());
+    }
+
+    #[test]
     fn drops_the_old_center_based_x() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("config.json"), r#"{"ui":{"x":900.0,"y":10.0}}"#).unwrap();
@@ -219,6 +230,7 @@ mod tests {
             right: None,
             y: Some(12.0),
             themes: FaceThemes { happy: Theme::Cat, ..FaceThemes::default() },
+            session_dir: Some(r"C:\code".into()),
         };
         save(dir.path(), &cfg).unwrap();
         let text = std::fs::read_to_string(dir.path().join("config.json")).unwrap();

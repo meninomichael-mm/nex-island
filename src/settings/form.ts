@@ -20,6 +20,8 @@ const NOOP_ACTIONS: IslandActions = {
   page: noop,
   hover: noop,
   openTasks: noop,
+  newSession: noop,
+  showUsage: noop,
   confirmAlert: noop,
   snoozeAlert: noop,
   pageAlert: noop,
@@ -82,6 +84,9 @@ const TEMPLATE = `
 <section>
   <h2>Claude Code</h2>
   <div class="row"><span class="hooks-status"></span><button type="button" data-action="hooks"></button></div>
+  <label class="row">Pasta das sessões novas
+    <input type="text" name="session-dir" placeholder="Documents\\GitHub" spellcheck="false" />
+  </label>
 </section>
 <section>
   <h2>Sistema</h2>
@@ -114,6 +119,7 @@ export function renderSettings(root: HTMLElement, view: SettingsView, actions: S
   const hooks = q<HTMLButtonElement>('[data-action="hooks"]');
   const hooksStatus = q<HTMLElement>('.hooks-status');
   const error = q<HTMLElement>('.error');
+  const sessionDir = q<HTMLInputElement>('[name="session-dir"]');
 
   for (const m of view.monitors) {
     const option = document.createElement('option');
@@ -126,6 +132,7 @@ export function renderSettings(root: HTMLElement, view: SettingsView, actions: S
   monitor.value = view.currentMonitor;
   visible.checked = view.islandVisible;
   autostart.checked = view.autostart;
+  sessionDir.value = prefs.session_dir ?? '';
 
   const showHooks = () => {
     hooks.textContent = hooksInstalled ? 'Remover hooks' : 'Instalar hooks';
@@ -153,6 +160,7 @@ export function renderSettings(root: HTMLElement, view: SettingsView, actions: S
 
   shape.addEventListener('change', () => save({ ...prefs, shape: shape.value as Shape }));
   size.addEventListener('change', () => save({ ...prefs, default_size: size.value as DefaultSize }));
+  sessionDir.addEventListener('change', () => save({ ...prefs, session_dir: sessionDir.value.trim() || null }));
   monitor.addEventListener('change', () => save({ ...prefs, monitor: monitor.value, ...UNPLACED }));
   q<HTMLButtonElement>('[data-action="center"]').addEventListener('click', () =>
     save({ ...prefs, monitor: monitor.value || prefs.monitor, ...UNPLACED }),

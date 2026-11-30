@@ -2,7 +2,7 @@ import type { IslandSnapshot, Task } from '../types';
 
 export type Size = 'minimal' | 'compact' | 'expanded';
 export type RestingSize = Exclude<Size, 'expanded'>;
-export type Panel = 'none' | 'list' | 'form';
+export type Panel = 'none' | 'list' | 'form' | 'usage';
 
 export interface UiState {
   size: Size;
@@ -17,7 +17,7 @@ export interface UiState {
 
 export const PILL_SIZE: Record<Size, { w: number; h: number }> = {
   minimal: { w: 58, h: 30 },
-  compact: { w: 300, h: 36 },
+  compact: { w: 300, h: 30 },
   expanded: { w: 440, h: 150 },
 };
 
@@ -63,9 +63,14 @@ export function settle(ui: UiState, snap: IslandSnapshot | null): UiState {
   };
 }
 
-export function hover(ui: UiState, inside: boolean): UiState {
+export function hover(ui: UiState, inside: boolean, snap: IslandSnapshot | null = null): UiState {
   const next = { ...ui, hovering: inside };
+  if (!inside && ui.panel === 'usage') return settle({ ...next, panel: 'none' }, snap);
   return ui.size === 'expanded' ? next : { ...next, size: restingSize(next) };
+}
+
+export function openUsage(ui: UiState): UiState {
+  return ui.panel === 'none' ? { ...ui, panel: 'usage', size: 'expanded' } : ui;
 }
 
 export function withDefaultSize(ui: UiState, defaultSize: RestingSize): UiState {

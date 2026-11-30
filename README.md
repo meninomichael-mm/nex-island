@@ -26,6 +26,15 @@ No horário do alerta a ilha aparece, mesmo se estiver oculta, com **Depois** (a
 
 ![Alerta de tarefa](docs/images/alert.png)
 
+### Botão Claude
+
+No tamanho compacto, o botão com o logo do Claude (ao lado do ☰):
+
+- **Clique:** abre uma aba nova no Windows Terminal rodando `claude` na pasta configurada (padrão `Documents\GitHub`). Sem Windows Terminal, abre um console comum.
+- **Mouse parado em cima (meio segundo):** a ilha expande e mostra o uso do plano — sessão atual (janela de 5 horas) e semanal de todos os modelos, com o percentual e quando cada limite zera. Azul até 79%, laranja de 80% a 94%, vermelho a partir de 95%. O painel também tem o botão "Nova sessão".
+
+O uso vem do mesmo endpoint que o `/usage` do Claude Code consulta, autenticado com o login de `~/.claude/.credentials.json`. O token é lido só localmente e enviado só para a Anthropic; o resultado fica em cache por 2 minutos. O endpoint não é documentado: se mudar, a ilha mostra "Uso indisponível" e o clique continua funcionando.
+
 ### Temas de expressão
 
 Em **Configurações → Personalizar**, cada expressão pode usar um tema diferente, ou o mesmo tema para todas com "Aplicar a todas".
@@ -45,6 +54,7 @@ Em **Configurações → Personalizar**, cada expressão pode usar um tema difer
 - **Formato:** flutuante ou notch (saindo do topo da tela).
 - **Tamanho padrão:** compacto, ou mínimo (abre ao passar o mouse).
 - **Monitor e posição:** escolha da tela e arraste da ilha para qualquer ponto do topo.
+- **Pasta das sessões novas:** onde o botão Claude abre o terminal.
 - **Iniciar com o Windows.**
 
 ## Instalação

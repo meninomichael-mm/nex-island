@@ -1,4 +1,4 @@
-import type { AlertView, DecisionView, IslandSnapshot, SessionView, Task } from '../types';
+import type { AlertView, DecisionView, IslandSnapshot, SessionView, Task, UsageView } from '../types';
 
 const session = (state: SessionView['state'], title: string, detail: string, project = 'api-mate'): SessionView => ({
   sessionId: `s-${project}`,
@@ -81,4 +81,9 @@ export function sampleTasks(today: string, yesterday: string): Task[] {
     taskSample('b', 'Enviar relatório', today, '17:30'),
     taskSample('c', 'Revisar PR #377', today, '09:00', 1),
   ];
+}
+
+export function sampleUsage(now: Date): UsageView {
+  const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString();
+  return { status: 'ok', session: { percent: 36, resets_at: at(3) }, weekly: { percent: 84, resets_at: at(100) } };
 }

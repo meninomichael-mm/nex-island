@@ -1,4 +1,5 @@
 mod alerts;
+mod claude;
 mod focus;
 mod settings;
 mod task_commands;
@@ -206,6 +207,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         user_visible: AtomicBool::new(true),
     });
 
+    app.manage(claude::UsageState::default());
     start_ticker(&handle, shared.clone());
     tray::build(&handle)?;
     if let Some(t) = tooltip {
@@ -251,7 +253,9 @@ pub fn run() {
             task_commands::save_task,
             task_commands::set_task_done,
             task_commands::snooze_alert,
-            task_commands::delete_task
+            task_commands::delete_task,
+            claude::get_usage,
+            claude::new_claude_session
         ])
         .setup(setup)
         .run(tauri::generate_context!())

@@ -1,6 +1,7 @@
-import type { AlertView, DecisionView, Face, FaceThemes, IslandSnapshot, Source, Task } from '../types';
+import type { AlertView, DecisionView, Face, FaceThemes, IslandSnapshot, Source, Task, UsageView } from '../types';
 import { renderPanel, type PanelActions } from './tasks-panel';
 import { CLASSIC_THEMES, THEMES } from './themes';
+import { renderUsage } from './usage';
 import { expandedHeight, MINIMAL_WITH_SOURCE, PILL_SIZE, type UiState } from './ui-state';
 
 export interface IslandActions extends PanelActions {
@@ -10,6 +11,8 @@ export interface IslandActions extends PanelActions {
   page(delta: 1 | -1): void;
   hover(inside: boolean): void;
   openTasks(): void;
+  newSession(): void;
+  showUsage(): void;
   confirmAlert(taskId: string): void;
   snoozeAlert(taskId: string): void;
   pageAlert(delta: 1 | -1): void;
@@ -20,6 +23,7 @@ export interface RenderExtras {
   today?: string;
   now?: Date;
   formError?: string;
+  usage?: UsageView | null;
 }
 
 const DEFAULT_TITLE: Record<Face, string> = {
@@ -45,6 +49,12 @@ interface Content {
   onPage?: (delta: 1 | -1) => void;
 }
 
+const CLAUDE_LOGO =
+  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round">' +
+  '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g></svg>';
+
+const USAGE_HOVER_MS = 400;
+
 const FACE_MARKUP =
   '<div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div>' +
   '<div class="mouth"></div><span class="zz">z</span>' +
@@ -52,7 +62,10 @@ const FACE_MARKUP =
   '<span class="source" hidden></span>' +
   '<div class="info"><div class="headline"><span class="tag"></span> <span class="title"></span></div>' +
   '<div class="subtitle" hidden></div><div class="detail"></div><div class="actions"></div><div class="pager-slot"></div><div class="panel-slot"></div></div>' +
-  '<button class="task-btn" data-action="tasks" title="Tarefas" aria-label="Tarefas">☰<i class="dot" hidden></i></button>' +
+  '<div class="btn-stack"><button class="claude-btn" data-action="claude" title="Nova sessão do Claude" aria-label="Nova sessão do Claude">' +
+  CLAUDE_LOGO +
+  '</button>' +
+  '<button class="task-btn" data-action="tasks" title="Tarefas" aria-label="Tarefas">☰<i class="dot" hidden></i></button></div>' +
   '<i class="deco fx"></i>';
 
 let currentActions: IslandActions | null = null;
@@ -64,6 +77,18 @@ function ensureIsland(root: HTMLElement): HTMLElement {
   island.className = 'island';
   island.innerHTML = FACE_MARKUP;
   island.querySelector<HTMLButtonElement>('.task-btn')!.addEventListener('click', () => currentActions?.openTasks());
+  const claudeButton = island.querySelector<HTMLButtonElement>('.claude-btn')!;
+  let usageTimer: ReturnType<typeof setTimeout> | undefined;
+  const cancelUsage = () => clearTimeout(usageTimer);
+  claudeButton.addEventListener('mouseenter', () => {
+    cancelUsage();
+    usageTimer = setTimeout(() => currentActions?.showUsage(), USAGE_HOVER_MS);
+  });
+  claudeButton.addEventListener('mouseleave', cancelUsage);
+  claudeButton.addEventListener('click', () => {
+    cancelUsage();
+    currentActions?.newSession();
+  });
   island.addEventListener('mouseenter', () => currentActions?.hover(true));
   island.addEventListener('mouseleave', () => currentActions?.hover(false));
   const shell = document.createElement('div');
@@ -223,10 +248,12 @@ export function render(
   island.classList.toggle('alerting', total === 0 && alerts > 0);
   island.classList.toggle('showing-panel', showPanel);
   const slot = island.querySelector<HTMLElement>('.panel-slot')!;
-  if (showPanel) renderPanel(slot, ui, extras.tasks ?? [], actions, extras.today ?? ui.panelDate, extras.formError ?? '');
+  if (showPanel && ui.panel === 'usage') renderUsage(slot, extras.usage ?? null, extras.now ?? new Date(), () => actions.newSession());
+  else if (showPanel) renderPanel(slot, ui, extras.tasks ?? [], actions, extras.today ?? ui.panelDate, extras.formError ?? '');
   else if (ui.panel !== 'form') slot.replaceChildren();
   const taskButton = island.querySelector<HTMLButtonElement>('.task-btn')!;
   taskButton.hidden = ui.size !== 'compact';
+  island.querySelector<HTMLButtonElement>('.claude-btn')!.hidden = ui.size !== 'compact';
   taskButton.querySelector<HTMLElement>('.dot')!.hidden = !snap.overdue;
 
   setText(island, '.tag', content.tag);

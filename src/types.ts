@@ -80,7 +80,17 @@ export interface UiPrefs {
   right: number | null;
   y: number | null;
   themes: FaceThemes;
+  session_dir: string | null;
 }
+
+export interface UsageBar {
+  percent: number;
+  resets_at: string | null;
+}
+
+export type UsageView =
+  | { status: 'ok'; session: UsageBar; weekly: UsageBar }
+  | { status: 'unavailable'; reason: string };
 
 export interface MonitorOption {
   name: string;

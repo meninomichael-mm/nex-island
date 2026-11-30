@@ -5,7 +5,7 @@ import { renderSettings, type SettingsActions } from './form';
 import { CLASSIC_THEMES } from '../view/themes';
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
-  prefs: { shape: 'floating', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES },
+  prefs: { shape: 'floating', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES, session_dir: null },
   monitors: [
     { name: 'A', label: 'Monitor 1 · 1920×1080 · principal' },
     { name: 'B', label: 'Monitor 2 · 1707×960' },
@@ -40,6 +40,23 @@ beforeEach(() => {
 });
 
 describe('renderSettings', () => {
+  it('shows the folder for new claude sessions', () => {
+    renderSettings(root, view({ prefs: { ...view().prefs, session_dir: 'D:\\repos' } }), makeActions());
+    const input = field<HTMLInputElement>('session-dir');
+    expect(input.value).toBe('D:\\repos');
+    expect(input.placeholder).toBe('Documents\\GitHub');
+    expect(input.closest('label')!.textContent).toContain('Pasta das sessões novas');
+  });
+
+  it('saves the folder for new sessions, empty as null', () => {
+    const actions = makeActions();
+    renderSettings(root, view(), actions);
+    change(field<HTMLInputElement>('session-dir'), 'C:\\x');
+    expect(actions.savePrefs).toHaveBeenLastCalledWith({ ...view().prefs, session_dir: 'C:\\x' });
+    change(field<HTMLInputElement>('session-dir'), '  ');
+    expect(actions.savePrefs).toHaveBeenLastCalledWith({ ...view().prefs, session_dir: null });
+  });
+
   it('fills the form from the current settings', () => {
     renderSettings(root, view(), makeActions());
     expect(field<HTMLSelectElement>('shape').value).toBe('floating');
@@ -55,7 +72,7 @@ describe('renderSettings', () => {
     const actions = makeActions();
     renderSettings(root, view(), actions);
     change(field<HTMLSelectElement>('shape'), 'notch');
-    expect(actions.savePrefs).toHaveBeenCalledWith({ shape: 'notch', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES });
+    expect(actions.savePrefs).toHaveBeenCalledWith({ shape: 'notch', default_size: 'compact', monitor: 'B', anchor: 'right', left: 400, right: 30, y: 20, themes: CLASSIC_THEMES, session_dir: null });
   });
 
   it('saves the default size', () => {

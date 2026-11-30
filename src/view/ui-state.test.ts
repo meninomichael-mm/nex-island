@@ -12,6 +12,7 @@ import {
   nextUiState,
   openForm,
   openPanel,
+  openUsage,
   settle,
   shiftDay,
   withDefaultSize,
@@ -203,5 +204,46 @@ describe('withDefaultSize', () => {
     const next = withDefaultSize(expanded, 'minimal');
     expect(next.size).toBe('expanded');
     expect(settle(next, snap('idle')).size).toBe('minimal');
+  });
+});
+
+describe('usage panel', () => {
+  const compact = initialUiState('compact');
+
+  it('expands the island when the usage panel opens', () => {
+    const next = openUsage(compact);
+    expect(next.panel).toBe('usage');
+    expect(next.size).toBe('expanded');
+  });
+
+  it('does not replace the tasks panel', () => {
+    const list = openPanel(compact, '2026-11-30');
+    expect(openUsage(list)).toEqual(list);
+  });
+
+  it('closes when the mouse leaves the island', () => {
+    const open = hover(openUsage(compact), true);
+    const left = hover(open, false);
+    expect(left.panel).toBe('none');
+    expect(left.size).toBe('compact');
+  });
+
+  it('stays expanded for a pending decision when the mouse leaves the usage panel', () => {
+    const asking: IslandSnapshot = { face: 'surprised', primary: null, decisions: [decision('a')], sessions: 1, alerts: [], overdue: false };
+    const left = hover(openUsage(compact), false, asking);
+    expect(left.panel).toBe('none');
+    expect(left.size).toBe('expanded');
+  });
+
+  it('keeps the tasks panel open when the mouse leaves', () => {
+    const list = openPanel(compact, '2026-11-30');
+    expect(hover(list, false).panel).toBe('list');
+  });
+});
+
+describe('pill sizes', () => {
+  it('grows only sideways from minimal to compact', () => {
+    expect(uiState.PILL_SIZE.compact.h).toBe(uiState.PILL_SIZE.minimal.h);
+    expect(uiState.PILL_SIZE.compact.w).toBeGreaterThan(uiState.PILL_SIZE.minimal.w);
   });
 });

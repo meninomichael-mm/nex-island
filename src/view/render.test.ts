@@ -24,6 +24,8 @@ function makeActions(): IslandActions {
     page: vi.fn(),
     hover: vi.fn(),
     openTasks: vi.fn(),
+    newSession: vi.fn(),
+    showUsage: vi.fn(),
     confirmAlert: vi.fn(),
     snoozeAlert: vi.fn(),
     pageAlert: vi.fn(),
@@ -390,5 +392,78 @@ describe('alert card', () => {
     render(root, idle, { ...expanded, panel: 'list', panelDate: '2026-11-26' }, makeActions(), CLASSIC_THEMES, { tasks: [], today: '2026-11-26' });
     expect(root.querySelector('.island')!.classList.contains('showing-panel')).toBe(true);
     expect(root.querySelector('.panel-slot')).not.toBeNull();
+  });
+});
+
+describe('claude button', () => {
+  const compact = initialUiState('compact');
+  const idle: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false };
+  const usage = { status: 'ok' as const, session: { percent: 36, resets_at: null }, weekly: { percent: 6, resets_at: null } };
+
+  it('sits before the tasks button and shows only in compact', () => {
+    render(root, idle, compact, makeActions());
+    const btn = root.querySelector<HTMLButtonElement>('.claude-btn')!;
+    expect(btn.nextElementSibling!.classList.contains('task-btn')).toBe(true);
+    expect(btn.parentElement!.classList.contains('btn-stack')).toBe(true);
+    expect(btn.hidden).toBe(false);
+    render(root, idle, expanded, makeActions());
+    expect(btn.hidden).toBe(true);
+  });
+
+  it('opens a new session when clicked right after the mouse enters', () => {
+    vi.useFakeTimers();
+    const actions = makeActions();
+    render(root, idle, compact, actions);
+    const btn = root.querySelector<HTMLButtonElement>('.claude-btn')!;
+    btn.dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(150);
+    btn.click();
+    vi.advanceTimersByTime(1000);
+    expect(actions.newSession).toHaveBeenCalled();
+    expect(actions.showUsage).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('shows usage only after the mouse rests on the button', () => {
+    vi.useFakeTimers();
+    const actions = makeActions();
+    render(root, idle, compact, actions);
+    const btn = root.querySelector<HTMLButtonElement>('.claude-btn')!;
+    btn.dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(399);
+    expect(actions.showUsage).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(actions.showUsage).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('does not show usage when the mouse passes over the button', () => {
+    vi.useFakeTimers();
+    const actions = makeActions();
+    render(root, idle, compact, actions);
+    const btn = root.querySelector<HTMLButtonElement>('.claude-btn')!;
+    btn.dispatchEvent(new MouseEvent('mouseenter'));
+    btn.dispatchEvent(new MouseEvent('mouseleave'));
+    vi.advanceTimersByTime(1000);
+    expect(actions.showUsage).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('offers a new session from the usage panel', () => {
+    const actions = makeActions();
+    render(root, idle, { ...expanded, panel: 'usage' }, actions, CLASSIC_THEMES, { usage });
+    root.querySelector<HTMLButtonElement>('.usage [data-action="new-session"]')!.click();
+    expect(actions.newSession).toHaveBeenCalled();
+  });
+
+  it('renders the usage panel in the expanded island', () => {
+    render(root, idle, { ...expanded, panel: 'usage' }, makeActions(), CLASSIC_THEMES, { usage });
+    expect(root.querySelector('.panel-slot .usage')!.textContent).toContain('Uso do Claude');
+  });
+
+  it('shows a pending decision instead of the usage panel', () => {
+    render(root, asking, { ...expanded, panel: 'usage' }, makeActions(), CLASSIC_THEMES, { usage });
+    expect(root.querySelector('.panel-slot .usage')).toBeNull();
+    expect(buttons()).toContain('Aprovar');
   });
 });

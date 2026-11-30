@@ -62,7 +62,7 @@ fn task_dir() -> std::path::PathBuf {
 }
 
 fn client() -> reqwest::Client {
-    reqwest::Client::new()
+    reqwest::Client::builder().no_proxy().build().unwrap()
 }
 
 fn event(name: &str, session: &str, extra: Value) -> Value {
@@ -214,6 +214,7 @@ async fn client_disconnect_removes_decision() {
         tokio::spawn(async move {
             reqwest::Client::builder()
                 .timeout(Duration::from_millis(500))
+                .no_proxy()
                 .build()
                 .unwrap()
                 .post(format!("{base}/hooks/PermissionRequest"))

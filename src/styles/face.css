@@ -30,7 +30,7 @@ html, body {
 
 #root[data-shape="notch"] { padding-top: 0; }
 #root[data-shape="notch"] .island.minimal  { border-radius: 0 0 15px 15px; }
-#root[data-shape="notch"] .island.compact  { border-radius: 0 0 18px 18px; }
+#root[data-shape="notch"] .island.compact  { border-radius: 0 0 15px 15px; }
 #root[data-shape="notch"] .island.expanded { border-radius: 0 0 34px 34px; }
 #root[data-shape="notch"] .ear {
   display: block; position: absolute; top: 0; width: 12px; height: 12px;
@@ -50,7 +50,7 @@ html, body {
   transition: width .5s var(--spring), height .5s var(--spring), border-radius .5s var(--spring), padding .5s var(--spring);
 }
 .island.minimal  { width: 58px;  height: 30px; padding: 0 16px; }
-.island.compact  { width: 300px; height: 36px; padding: 0 16px; }
+.island.compact  { width: 300px; height: 30px; padding: 0 14px; }
 .island.minimal.has-source { width: 84px; }
 .island.expanded { width: 440px; height: 150px; padding: 18px 24px; border-radius: 34px; align-items: flex-start; }
 
