@@ -177,12 +177,11 @@ describe('render', () => {
     expect(root.querySelector('.island')!.classList.contains('s-idle')).toBe(false);
   });
 
-  it('reports hover enter and leave on the island', () => {
+  it('tracks hover on the stable root while the island changes size', () => {
     const actions = makeActions();
     render(root, { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false }, expanded, actions);
-    const island = root.querySelector('.island')!;
-    island.dispatchEvent(new MouseEvent('mouseenter'));
-    island.dispatchEvent(new MouseEvent('mouseleave'));
+    root.dispatchEvent(new MouseEvent('mouseenter'));
+    root.dispatchEvent(new MouseEvent('mouseleave'));
     expect(actions.hover).toHaveBeenNthCalledWith(1, true);
     expect(actions.hover).toHaveBeenNthCalledWith(2, false);
   });

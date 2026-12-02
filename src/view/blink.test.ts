@@ -38,4 +38,11 @@ describe('startBlinking', () => {
     vi.advanceTimersByTime(1_800);
     expect(el.classList.contains('blink')).toBe(false);
   });
+
+  it('pauses blinking while the island changes size', () => {
+    el.className = 'island s-idle t-classic size-transitioning';
+    stop = startBlinking(el);
+    vi.advanceTimersByTime(1_800);
+    expect(el.classList.contains('blink')).toBe(false);
+  });
 });

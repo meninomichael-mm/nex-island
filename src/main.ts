@@ -19,8 +19,10 @@ import {
   PANEL_LEAVE_MS,
   PILL_SIZE,
   settle,
+  SIZE_TRANSITION_MS,
   shiftDay,
   withDefaultSize,
+  WINDOW_SHRINK_DELAY_MS,
   type UiState,
 } from './view/ui-state';
 import { sampleTasks, sampleUsage, samples } from './dev/samples';
@@ -30,6 +32,7 @@ const isTauri = '__TAURI_INTERNALS__' in window;
 const root = document.getElementById('root')!;
 
 let ui: UiState = initialUiState();
+let renderedSize = ui.size;
 let themes: FaceThemes = CLASSIC_THEMES;
 let snap: IslandSnapshot = { face: 'idle', primary: null, decisions: [], sessions: 0, alerts: [], overdue: false };
 let tasks: Task[] = [];
@@ -52,7 +55,6 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
 }
 
 const WINDOW_PAD = { w: 48, h: 32 };
-const SHRINK_DELAY_MS = 550;
 let windowSize = { w: 0, h: 0 };
 let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -70,7 +72,7 @@ function updateHitRegion() {
   regionTimer = setTimeout(() => {
     const shape = (root.dataset.shape ?? 'floating') as Shape;
     void call('set_hit_region', { rect: hitRegion(pill, pill.w + WINDOW_PAD.w, shape) });
-  }, SHRINK_DELAY_MS + 50);
+  }, WINDOW_SHRINK_DELAY_MS + 50);
 }
 
 function resizeWindow() {
@@ -79,12 +81,13 @@ function resizeWindow() {
   const grow = { w: Math.max(target.w, windowSize.w), h: Math.max(target.h, windowSize.h) };
   if (grow.w !== windowSize.w || grow.h !== windowSize.h) setWindowSize(grow.w, grow.h);
   if (grow.w !== target.w || grow.h !== target.h) {
-    shrinkTimer = setTimeout(() => setWindowSize(target.w, target.h), SHRINK_DELAY_MS);
+    shrinkTimer = setTimeout(() => setWindowSize(target.w, target.h), WINDOW_SHRINK_DELAY_MS);
   }
   updateHitRegion();
 }
 
 let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+let sizeTransitionTimer: ReturnType<typeof setTimeout> | undefined;
 
 function armLeaveTimer() {
   clearTimeout(leaveTimer);
@@ -197,6 +200,14 @@ const actions: IslandActions = {
 
 function draw() {
   const size = render(root, snap, ui, actions, themes, { tasks, today: today(), formError, usage });
+  const island = root.querySelector<HTMLElement>('.island')!;
+  if (renderedSize !== ui.size) {
+    island.classList.add('size-transitioning');
+    island.classList.remove('blink');
+    clearTimeout(sizeTransitionTimer);
+    sizeTransitionTimer = setTimeout(() => island.classList.remove('size-transitioning'), SIZE_TRANSITION_MS + 100);
+    renderedSize = ui.size;
+  }
   if (size.w !== pill.w || size.h !== pill.h) {
     pill = size;
     resizeWindow();

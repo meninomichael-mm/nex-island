@@ -14,6 +14,8 @@ import {
   openPanel,
   openUsage,
   settle,
+  SIZE_TRANSITION_MS,
+  WINDOW_SHRINK_DELAY_MS,
   shiftDay,
   withDefaultSize,
 } from './ui-state';
@@ -183,6 +185,11 @@ describe('needsClock', () => {
 });
 
 describe('hover', () => {
+  it('keeps the native window large until the 800 ms size transition completes', () => {
+    expect(SIZE_TRANSITION_MS).toBe(800);
+    expect(WINDOW_SHRINK_DELAY_MS).toBeGreaterThan(SIZE_TRANSITION_MS);
+  });
+
   it('opens compact while hovering a minimal island and closes on leave', () => {
     const entered = hover(initialUiState('minimal'), true);
     expect(entered.size).toBe('compact');

@@ -24,6 +24,8 @@ export const PILL_SIZE: Record<Size, { w: number; h: number }> = {
 export const MINIMAL_WITH_SOURCE = { w: 84, h: 30 };
 
 export const PANEL_LEAVE_MS = 3000;
+export const SIZE_TRANSITION_MS = 800;
+export const WINDOW_SHRINK_DELAY_MS = SIZE_TRANSITION_MS + 100;
 
 const EXPANDED_PAD_Y = 36;
 const EXPANDED_MAX_H = 300;
