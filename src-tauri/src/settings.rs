@@ -32,20 +32,59 @@ fn island(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
-pub fn open(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window(SETTINGS_LABEL) {
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
-        return;
+fn set_island_topmost(app: &AppHandle, enabled: bool) -> tauri::Result<()> {
+    if let Some(w) = island(app) {
+        w.set_always_on_top(enabled)?;
     }
-    let builder = WebviewWindowBuilder::new(app, SETTINGS_LABEL, WebviewUrl::App("settings.html".into()))
-        .title("Configurações · Claude Island")
-        .inner_size(440.0, 600.0)
-        .resizable(false)
-        .maximizable(false)
-        .center();
-    let _ = builder.icon(tray::app_icon()).and_then(|b| b.build());
+    Ok(())
+}
+
+fn restore_island_topmost(app: &AppHandle) {
+    if let Err(error) = set_island_topmost(app, true) {
+        eprintln!("Não foi possível restaurar a ilha sempre no topo: {error}");
+    }
+}
+
+pub fn open(app: &AppHandle) -> tauri::Result<()> {
+    set_island_topmost(app, false)?;
+    if let Some(w) = app.get_webview_window(SETTINGS_LABEL) {
+        if let Err(error) = w.unminimize().and_then(|_| w.show()) {
+            restore_island_topmost(app);
+            return Err(error);
+        }
+        w.set_focus()?;
+        return Ok(());
+    }
+    let builder =
+        WebviewWindowBuilder::new(app, SETTINGS_LABEL, WebviewUrl::App("settings.html".into()))
+            .title("Configurações · NEX Island")
+            .inner_size(1_040.0, 720.0)
+            .min_inner_size(720.0, 560.0)
+            .resizable(true)
+            .maximizable(false)
+            .visible(false)
+            .center();
+    let result = builder.icon(tray::app_icon()).and_then(|b| b.build());
+    match result {
+        Ok(w) => {
+            let handle = app.clone();
+            w.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Destroyed) {
+                    restore_island_topmost(&handle);
+                }
+            });
+            if let Err(error) = w.show().and_then(|_| w.set_focus()) {
+                let _ = w.close();
+                restore_island_topmost(app);
+                return Err(error);
+            }
+            Ok(())
+        }
+        Err(error) => {
+            restore_island_topmost(app);
+            Err(error)
+        }
+    }
 }
 
 fn place_island(app: &AppHandle, state: &AppState) {

@@ -1,4 +1,4 @@
-# Configurações da Claude Island — design
+# Configurações da NEX Island — design
 
 ## Por que
 
@@ -9,6 +9,15 @@ sair de cima do conteúdo e ocupar o mínimo de espaço.
 ## O que entra
 
 - Janela **Configurações**, aberta pela bandeja. Toda alteração vale na hora, sem botão de salvar.
+- Enquanto a janela de configurações estiver aberta, a ilha deixa temporariamente o modo "sempre no
+  topo" para não cobrir a janela; essa prioridade é restaurada ao fechar as configurações.
+- Janela ampla e redimensionável, com navegação lateral e cartões em colunas para separar exibição,
+  posição, integração e opções do sistema. Em larguras menores, os cartões e temas refluem para uma
+  coluna, mantendo a rolagem apenas no conteúdo.
+- Identidade visual própria da NEX Island: marca inspirada na ilha, hierarquia editorial numerada,
+  superfícies planas e acento teal/ciano, sem depender de sombras ou gradientes decorativos.
+- Tema claro/escuro do sistema, com superfícies neutras e o ciano da ilha como cor de destaque.
+- Estado do salvamento automático anunciado ao usuário, incluindo falhas de persistência.
 - **Posição**: a ilha é arrastada com o mouse para qualquer ponto da tela e lembra onde ficou. A tela de
   configurações escolhe o monitor e tem o botão "Centralizar no topo".
 - **Formato**:

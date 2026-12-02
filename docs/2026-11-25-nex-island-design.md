@@ -1,4 +1,4 @@
-# Claude Island - design
+# NEX Island - design
 
 Data: 2026-11-25 · Status: aprovado
 
@@ -108,7 +108,7 @@ respondem só a decisão exibida. *(Decisão minha.)*
 Claude Code (várias sessões, CLI e extensão do VS Code)
    │ hooks type "http" (~/.claude/settings.json)
    ▼  POST 127.0.0.1:<porta>/hooks/<evento>
-Claude Island (Tauri)
+NEX Island (Tauri)
    ├─ núcleo Rust: servidor HTTP local, estado das sessões, fila de decisões,
    │  bandeja, início com o Windows
    └─ webview: rostinho e UI (HTML/CSS/TS)

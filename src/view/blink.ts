@@ -6,11 +6,12 @@ const DOUBLE_CHANCE = 0.25;
 export function startBlinking(el: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const blinkOnce = (ms: number) => {
+    if (el.classList.contains('size-transitioning')) return;
     el.classList.add('blink');
     setTimeout(() => el.classList.remove('blink'), ms);
   };
   const loop = () => {
-    if (!NO_BLINK.some((c) => el.classList.contains(c))) {
+    if (!el.classList.contains('size-transitioning') && !NO_BLINK.some((c) => el.classList.contains(c))) {
       blinkOnce(130);
       if (Math.random() < DOUBLE_CHANCE) setTimeout(() => blinkOnce(120), 260);
     }

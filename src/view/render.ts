@@ -89,8 +89,8 @@ function ensureIsland(root: HTMLElement): HTMLElement {
     cancelUsage();
     currentActions?.newSession();
   });
-  island.addEventListener('mouseenter', () => currentActions?.hover(true));
-  island.addEventListener('mouseleave', () => currentActions?.hover(false));
+  root.addEventListener('mouseenter', () => currentActions?.hover(true));
+  root.addEventListener('mouseleave', () => currentActions?.hover(false));
   const shell = document.createElement('div');
   shell.className = 'shell';
   const ear = (side: string) => {

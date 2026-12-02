@@ -599,24 +599,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "claude-island"
-version = "0.3.1"
-dependencies = [
- "anyhow",
- "chrono",
- "island-core",
- "reqwest",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-single-instance",
- "tokio",
- "windows",
-]
-
-[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2534,6 +2516,24 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nex-island"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "island-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-single-instance",
+ "tokio",
+ "windows",
+]
 
 [[package]]
 name = "nix"

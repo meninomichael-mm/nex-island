@@ -235,8 +235,8 @@ mod tests {
 
     #[test]
     fn matching_is_case_insensitive() {
-        let ws = [w("x.rs - Claude-Island - Visual Studio Code", "Code.exe")];
-        assert_eq!(pick_window(&ws, "claude-island"), Some(0));
+        let ws = [w("x.rs - nex-island - Visual Studio Code", "Code.exe")];
+        assert_eq!(pick_window(&ws, "nex-island"), Some(0));
     }
 
     #[test]
@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn picks_the_project_window_among_several_of_the_same_process() {
         let ws = [
-            (5, w("main.rs - claude-island - Visual Studio Code", "Code.exe")),
+            (5, w("main.rs - nex-island - Visual Studio Code", "Code.exe")),
             (5, w("app.ts - api-mate - Visual Studio Code", "Code.exe")),
         ];
         assert_eq!(pick_session_window(&ws, &[10, 5], "api-mate"), Some(1));

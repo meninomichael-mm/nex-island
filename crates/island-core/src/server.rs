@@ -16,7 +16,7 @@ use crate::hooks::{HookEvent, parse};
 use crate::state::{FaceState, IslandSnapshot, SessionStore};
 use crate::tasks::{TaskBook, alert_views, has_snoozed_overdue};
 
-const DENY_MESSAGE: &str = "Negado pelo usuário na Claude Island.";
+const DENY_MESSAGE: &str = "Negado pelo usuário na NEX Island.";
 
 pub struct Shared {
     pub config: AppConfig,

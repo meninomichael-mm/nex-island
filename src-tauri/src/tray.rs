@@ -10,7 +10,7 @@ use tauri::AppHandle;
 use crate::settings;
 
 const TRAY_ID: &str = "island";
-const TOOLTIP: &str = "Claude Island";
+const TOOLTIP: &str = "NEX Island";
 const ICON_PX: u32 = 32;
 const APP_ICON_PX: u32 = 256;
 
@@ -39,6 +39,12 @@ pub fn set_face(app: &AppHandle, face: FaceState, frame: usize) {
     }
 }
 
+fn open_settings(app: &AppHandle) {
+    if let Err(error) = settings::open(app) {
+        eprintln!("Não foi possível abrir as configurações: {error}");
+    }
+}
+
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "settings", "Configurações", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
@@ -51,13 +57,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => settings::open(app),
+            "settings" => open_settings(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                settings::open(tray.app_handle());
+                open_settings(tray.app_handle());
             }
         })
         .build(app)?;

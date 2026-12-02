@@ -2,6 +2,7 @@
   --eye: #7ef9ff;
   --glow: rgba(126, 249, 255, 0.55);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --size-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * { box-sizing: border-box; }
@@ -43,7 +44,7 @@ html, body {
   gap: 12px;
   overflow: hidden;
   cursor: default;
-  transition: width .5s var(--spring), height .5s var(--spring), border-radius .5s var(--spring), padding .5s var(--spring);
+  transition: width .8s var(--size-ease), height .8s var(--size-ease), border-radius .8s var(--size-ease), padding .8s var(--size-ease);
 }
 .island.minimal  { width: 58px;  height: 30px; padding: 0 16px; justify-content: center; }
 .island.compact  { width: 300px; height: 30px; padding: 0 14px; }
@@ -58,8 +59,9 @@ html, body {
   display: flex; gap: 14px; align-items: center; justify-content: center; position: relative;
   width: 56px; height: 40px;
   transform: scale(var(--s)); transform-origin: center;
-  transition: transform .5s var(--spring);
+  transition: transform .8s var(--size-ease);
 }
+.island.size-transitioning, .island.size-transitioning * { animation-play-state: paused !important; }
 .minimal .face, .compact .face { width: calc(56px * var(--s)); height: calc(40px * var(--s)); }
 .expanded .face { width: 76px; height: 70px; margin-top: 8px; }
 

@@ -6,7 +6,7 @@ mod task_commands;
 mod tray;
 mod window;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -44,7 +44,7 @@ fn error_snapshot(title: &str, detail: &str) -> IslandSnapshot {
         face: FaceState::Error,
         primary: Some(SessionView {
             session_id: String::new(),
-            project: "Claude Island".into(),
+            project: "NEX Island".into(),
             state: FaceState::Error,
             source: None,
             title: title.into(),
@@ -62,9 +62,51 @@ pub fn emit_error(app: &AppHandle, title: &str, detail: &str) {
     let _ = app.emit(SNAPSHOT_EVENT, error_snapshot(title, detail));
 }
 
-fn config_dir() -> PathBuf {
+fn migrate_config_dir(base: &Path) -> (PathBuf, Option<String>) {
+    let current = base.join("nex-island");
+    let legacy = base.join("claude-island");
+
+    if !legacy.exists() {
+        return (current, None);
+    }
+
+    if !current.exists() {
+        return match std::fs::rename(&legacy, &current) {
+            Ok(()) => (current, None),
+            Err(e) => (
+                legacy.clone(),
+                Some(format!(
+                    "Não foi possível migrar os dados de {} para {} ({e}); o app continuará usando a pasta antiga",
+                    legacy.display(),
+                    current.display()
+                )),
+            ),
+        };
+    }
+
+    for file in ["config.json", "tasks.json"] {
+        let source = legacy.join(file);
+        let destination = current.join(file);
+        if source.exists() && !destination.exists() {
+            if let Err(e) = std::fs::copy(&source, &destination) {
+                return (
+                    legacy.clone(),
+                    Some(format!(
+                        "Não foi possível migrar {} para {} ({e}); o app continuará usando a pasta antiga",
+                        source.display(),
+                        destination.display()
+                    )),
+                );
+            }
+        }
+    }
+
+    (current, None)
+}
+
+fn config_dir() -> (PathBuf, Option<String>) {
     let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("claude-island")
+    migrate_config_dir(&base)
 }
 
 #[tauri::command]
@@ -167,10 +209,16 @@ fn animate_tray(app: &AppHandle, shared: Arc<Shared>) {
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    let dir = config_dir();
-    let (config, config_error) = match config::load_or_create(&dir) {
-        Ok(c) => (c, None),
-        Err(e) => (AppConfig::default(), Some(format!("{e:#}"))),
+    let (dir, migration_error) = config_dir();
+    let (config, config_error) = match (migration_error, config::load_or_create(&dir)) {
+        (migration_error, Ok(config)) => (config, migration_error),
+        (migration_error, Err(e)) => {
+            let error = match migration_error {
+                Some(migration) => format!("{migration}; erro ao carregar configuração: {e:#}"),
+                None => format!("{e:#}"),
+            };
+            (AppConfig::default(), Some(error))
+        }
     };
     let prefs = config.ui.clone();
     let (task_book, tasks_error) = tasks::load(&dir, now_ms());
@@ -218,9 +266,76 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(w) = app.get_webview_window("main") {
         window::make_non_activating(&w);
         let _ = window::place(&w, INITIAL_SIZE.0, INITIAL_SIZE.1, &prefs);
+        w.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)))?;
         let _ = w.show();
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch_dir() -> PathBuf {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("nex-island-migration-{unique}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn moves_legacy_data_when_new_directory_is_missing() {
+        let base = scratch_dir();
+        let legacy = base.join("claude-island");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("config.json"), r#"{"port":47823}"#).unwrap();
+        std::fs::write(legacy.join("tasks.json"), r#"{"tasks":[]}"#).unwrap();
+
+        let (current, error) = migrate_config_dir(&base);
+
+        assert!(error.is_none());
+        assert_eq!(current, base.join("nex-island"));
+        assert_eq!(
+            std::fs::read_to_string(current.join("config.json")).unwrap(),
+            r#"{"port":47823}"#
+        );
+        assert_eq!(
+            std::fs::read_to_string(current.join("tasks.json")).unwrap(),
+            r#"{"tasks":[]}"#
+        );
+        assert!(!legacy.exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn copies_missing_files_without_overwriting_existing_data() {
+        let base = scratch_dir();
+        let legacy = base.join("claude-island");
+        let current = base.join("nex-island");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::create_dir_all(&current).unwrap();
+        std::fs::write(legacy.join("config.json"), "legacy config").unwrap();
+        std::fs::write(legacy.join("tasks.json"), "legacy tasks").unwrap();
+        std::fs::write(current.join("config.json"), "current config").unwrap();
+
+        let (migrated, error) = migrate_config_dir(&base);
+
+        assert!(error.is_none());
+        assert_eq!(migrated, current);
+        assert_eq!(
+            std::fs::read_to_string(current.join("config.json")).unwrap(),
+            "current config"
+        );
+        assert_eq!(
+            std::fs::read_to_string(current.join("tasks.json")).unwrap(),
+            "legacy tasks"
+        );
+        assert!(legacy.exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
