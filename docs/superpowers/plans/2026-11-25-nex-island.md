@@ -1,4 +1,4 @@
-# Claude Island Implementation Plan
+# NEX Island Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust stable (MSVC), Tauri 2, axum 0.8, tokio, serde/serde_json, uuid, `windows` crate; tauri-plugin-autostart, tauri-plugin-single-instance; Vite + TypeScript, Vitest + jsdom. Spike only: Node 24 (already installed).
 
-**Spec:** `docs/2026-11-25-claude-island-design.md` (visual reference: `docs/mockups/robo-ilha.html`)
+**Spec:** `docs/2026-11-25-nex-island-design.md` (visual reference: `docs/mockups/robo-ilha.html`)
 
 ## Global Constraints
 
@@ -21,7 +21,7 @@
 - Colors: eye `#7ef9ff`, surprised `#ffd27a`, error `#ff6b6b`. Blink interval random in 1.8 s–5.3 s, 25% chance of a double blink.
 - Face priority: `surprised > error > happy > thinking > idle > sleeping`.
 - Hook timeout in `settings.json`: `600`. Decision hold: `hold_seconds` from config (default `30`, set from the spike result in Task 1).
-- Config file: `%APPDATA%\claude-island\config.json`. Defaults: `port 47823`, `hold_seconds 30`, `happy_seconds 5`, `sleep_minutes 30`, `decision_mode "hold"`, `token` = 64 random hex chars generated on first run.
+- Config file: `%APPDATA%\nex-island\config.json`. Defaults: `port 47823`, `hold_seconds 30`, `happy_seconds 5`, `sleep_minutes 30`, `decision_mode "hold"`, `token` = 64 random hex chars generated on first run.
 - UI copy (from the mockup): `Aprovar`, `Negar`, `Abrir sessão`, `Tudo tranquilo`, `Trabalhando…`, `Pronto!`, `Preciso de você`, `Deu ruim`, `Zzz`, counter `"{i} de {n}"`.
 
 ## Review Focus
@@ -66,7 +66,7 @@ In a scratch folder (not a real repo) create `.claude/settings.local.json` with 
 
 One row per check: CLI result, VS Code result, observed logs. Then the decision, written in the file:
 - Check 1 fails → `decision_mode = "notify_only"` (no Aprovar/Negar anywhere).
-- Check 2 fails only for `http` → Task 6 installs a `command` hook running `claude-island.exe --hook <Event>` that pipes stdin to the server and prints the response (add `--hook` handling to Task 8).
+- Check 2 fails only for `http` → Task 6 installs a `command` hook running `nex-island.exe --hook <Event>` that pipes stdin to the server and prints the response (add `--hook` handling to Task 8).
 - Check 4 = parallel → `hold_seconds = 570`; sequential → `hold_seconds = 30`.
 - Check 3 fails → orphan cleanup relies only on later session events (Task 5 disconnect test stays, as defensive behavior).
 
@@ -91,7 +91,7 @@ One row per check: CLI result, VS Code result, observed logs. Then the decision,
   ```
 
 - [ ] **Step 1: Install toolchain** — `winget install Rustlang.Rustup`, `rustup default stable-msvc`; confirm Visual Studio Build Tools "Desktop development with C++" is present (install via `winget install Microsoft.VisualStudio.2022.BuildTools` with that workload if not). Verify: `rustc --version` and `cargo --version` print versions.
-- [ ] **Step 2: Scaffold** — `npm create tauri-app@latest` into the repo root, template `vanilla-ts`, identifier `dev.personal.claude-island`, product name `Claude Island`. Add Vitest + jsdom dev deps and `"test": "vitest run"`. Verify: `npm run tauri dev` opens the default window.
+- [ ] **Step 2: Scaffold** — `npm create tauri-app@latest` into the repo root, template `vanilla-ts`, identifier `dev.personal.nex-island`, product name `NEX Island`. Add Vitest + jsdom dev deps and `"test": "vitest run"`. Verify: `npm run tauri dev` opens the default window.
 - [ ] **Step 3: Write failing tests in `config.rs`**
   ```rust
   #[test] fn creates_defaults_when_missing() { /* tempdir → port 47823, hold 30, happy 5, sleep 30, Hold, token.len()==64 and is hex; file now exists */ }
@@ -226,7 +226,7 @@ Store rules (spec table): SessionStart → Idle; UserPromptSubmit → Thinking; 
 
 Behavior: check bearer token (`401` otherwise). Parse body with `parse`; `None` → `200` empty. Apply to store; if event is PostToolUse / PostToolUseFailure / PermissionDenied / Stop / SessionEnd → `queue.discard_session`. Call `on_change` after every state change. `PermissionRequest` with `decision_mode == Hold`: push to queue, `on_change`, await receiver with `tokio::time::timeout(hold_seconds)`:
 - Allow → `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
-- Deny → same with `{"behavior":"deny","message":"Negado pelo usuário na Claude Island."}`
+- Deny → same with `{"behavior":"deny","message":"Negado pelo usuário na NEX Island."}`
 - timeout or sender dropped → remove, `200` empty (session stays Surprised).
 
 A drop guard in the handler removes the decision and calls `on_change` if the future is dropped (client disconnect). `NotifyOnly` → apply and return `200` empty at once.
@@ -264,7 +264,7 @@ A drop guard in the handler removes the decision and calls `on_change` if the fu
   pub fn is_installed(settings_path: &Path, port: u16) -> anyhow::Result<bool>;
   ```
 
-Each event gets one matcher group `{"hooks":[{"type":"http","url":"http://127.0.0.1:{port}/hooks/{Event}","headers":{"Authorization":"Bearer {token}"},"timeout":600}]}`; for `PermissionRequest`, `PostToolUse`, `PostToolUseFailure` add `"matcher":"*"`. "Ours" = any hook whose `url` starts with `http://127.0.0.1:{port}/hooks/`. Install = uninstall ours, then append (idempotent, refreshes token). Write a `settings.json.claude-island.bak` copy before the first change. If Task 1 chose the `command` bridge, entries become `{"type":"command","command":"\"<exe path>\" --hook {Event}","timeout":600}` and "ours" = command containing `claude-island.exe --hook`.
+Each event gets one matcher group `{"hooks":[{"type":"http","url":"http://127.0.0.1:{port}/hooks/{Event}","headers":{"Authorization":"Bearer {token}"},"timeout":600}]}`; for `PermissionRequest`, `PostToolUse`, `PostToolUseFailure` add `"matcher":"*"`. "Ours" = any hook whose `url` starts with `http://127.0.0.1:{port}/hooks/`. Install = uninstall ours, then append (idempotent, refreshes token). Write a `settings.json.nex-island.bak` copy before the first change. If Task 1 chose the `command` bridge, entries become `{"type":"command","command":"\"<exe path>\" --hook {Event}","timeout":600}` and "ours" = command containing `nex-island.exe --hook`.
 
 - [ ] **Step 1: Write failing tests**
   ```rust
@@ -340,7 +340,7 @@ Rules: face `surprised` arriving → `size = 'expanded'`; leaving surprised → 
   ```
 
 - [ ] **Step 1: Window** — `tauri.conf.json`: `decorations false`, `transparent true`, `alwaysOnTop true`, `skipTaskbar true`, `focus false`, `resizable false`, `shadow false`. In `window.rs` set `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` on the HWND. `set_island_size` sizes the window to pill + 24 px each side and centers it horizontally on the primary monitor at `y = 8` (monitor scale-aware). Frontend calls it whenever `ui.size` changes.
-- [ ] **Step 2: Wiring** — on setup: `load_or_create(%APPDATA%\claude-island)`, build `Shared` with `on_change` emitting `island://snapshot`, bind `127.0.0.1:{port}`; on bind failure emit a snapshot with face `error`, title `Porta {port} ocupada`, and set tray tooltip to the same. A 1 s tokio interval calls `store.tick` and emits on change. Frontend: `get_snapshot` on load, then listen.
+- [ ] **Step 2: Wiring** — on setup: `load_or_create(%APPDATA%\nex-island)`, build `Shared` with `on_change` emitting `island://snapshot`, bind `127.0.0.1:{port}`; on bind failure emit a snapshot with face `error`, title `Porta {port} ocupada`, and set tray tooltip to the same. A 1 s tokio interval calls `store.tick` and emits on change. Frontend: `get_snapshot` on load, then listen.
 - [ ] **Step 3: Focus** — `focus_project_window`: `EnumWindows`, first visible window whose title contains `project` and ends with `Visual Studio Code`; else one whose title contains `project` and the process is `WindowsTerminal.exe`; bring it forward with `ShowWindow(SW_RESTORE)` + `SetForegroundWindow` (use `AttachThreadInput` with the foreground thread when the plain call fails). Returns `false` when nothing matched. `open_session` resolves `project` from the store by `session_id`.
 - [ ] **Step 4: Tray** — menu (pt-BR): `Mostrar/ocultar ilha`, `Instalar hooks do Claude` / `Remover hooks do Claude` (label from `is_installed`, settings path `%USERPROFILE%\.claude\settings.json`), `Iniciar com o Windows` (checkbox, tauri-plugin-autostart), `Sair`. Installer errors show in the tray tooltip and as an `error` snapshot titled `Erro ao instalar hooks`.
 - [ ] **Step 5: Single instance** — tauri-plugin-single-instance; the second launch only shows the island of the first.
@@ -351,7 +351,7 @@ Rules: face `surprised` arriving → `size = 'expanded'`; leaving surprised → 
   4. Close the island, ask for a Bash command → normal VS Code prompt, no delay beyond the spike-measured fallback.
   5. Typing in VS Code while the island changes state → focus never leaves VS Code.
   6. Abrir sessão focuses the right VS Code window.
-  7. Start a second `claude-island.exe` → no second island, no port error.
+  7. Start a second `nex-island.exe` → no second island, no port error.
 - [ ] **Step 7: Commit (ask first)** — `feat(app): wire window, tray, focus and hook server`
 
 ---
@@ -360,11 +360,11 @@ Rules: face `surprised` arriving → `size = 'expanded'`; leaving surprised → 
 
 **Files:**
 - Modify: `src-tauri/tauri.conf.json` (`bundle.targets: ["nsis"]`, icon from a 1024 px PNG of the face via `npm run tauri icon`)
-- Create: `docs/claude-island.md` (single functional doc, pt-BR, by screen/feature: ilha e estados, decisões, bandeja, configuração `config.json`, hooks instalados)
+- Create: `docs/nex-island.md` (single functional doc, pt-BR, by screen/feature: ilha e estados, decisões, bandeja, configuração `config.json`, hooks instalados)
 - Create: `README.md` (pt-BR: requisitos, `npm install`, `npm run tauri dev`, `npm run tauri build`, onde fica o instalador)
 
-- [ ] **Step 1: Build** — `npm run tauri build`. Verify: `src-tauri/target/release/bundle/nsis/Claude Island_0.1.0_x64-setup.exe` exists.
+- [ ] **Step 1: Build** — `npm run tauri build`. Verify: `src-tauri/target/release/bundle/nsis/NEX Island_0.1.0_x64-setup.exe` exists.
 - [ ] **Step 2: Install from the `.exe`** on the machine, enable "Iniciar com o Windows", reboot or sign out/in → island appears with no window focus stolen.
-- [ ] **Step 3: Write `docs/claude-island.md` and `README.md`** describing current behavior only.
+- [ ] **Step 3: Write `docs/nex-island.md` and `README.md`** describing current behavior only.
 - [ ] **Step 4: Run** `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml` → all PASS.
 - [ ] **Step 5: Commit (ask first)** — `docs: add functional doc and build instructions`

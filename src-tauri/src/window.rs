@@ -62,6 +62,49 @@ pub fn make_non_activating(window: &WebviewWindow) {
     let _ = window;
 }
 
+fn enforce_borderless(window: &WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GWL_STYLE, GetWindowLongPtrW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+            SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WS_BORDER, WS_CAPTION, WS_DLGFRAME,
+            WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+        };
+        let frame = (WS_BORDER
+            | WS_CAPTION
+            | WS_DLGFRAME
+            | WS_MAXIMIZEBOX
+            | WS_MINIMIZEBOX
+            | WS_SYSMENU
+            | WS_THICKFRAME)
+            .0 as isize;
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            let borderless = style & !frame;
+            if style != borderless {
+                SetWindowLongPtrW(hwnd, GWL_STYLE, borderless);
+                if GetWindowLongPtrW(hwnd, GWL_STYLE) & frame != 0 {
+                    eprintln!("Não foi possível remover a moldura nativa da janela da ilha");
+                    return;
+                }
+                if let Err(error) = SetWindowPos(
+                    hwnd,
+                    None,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER,
+                ) {
+                    eprintln!("Não foi possível atualizar a moldura nativa da janela da ilha: {error}");
+                }
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 #[cfg(windows)]
 unsafe extern "system" fn no_activate_proc(
     hwnd: windows::Win32::Foundation::HWND,
@@ -102,6 +145,7 @@ pub fn monitor_boxes(window: &WebviewWindow) -> Vec<MonitorBox> {
 }
 
 pub fn place(window: &WebviewWindow, width: f64, height: f64, prefs: &UiPrefs) -> tauri::Result<()> {
+    enforce_borderless(window);
     let monitors = monitor_boxes(window);
     let Some(m) = layout::pick_monitor(&monitors, prefs.monitor.as_deref()) else {
         return Ok(());
@@ -111,11 +155,13 @@ pub fn place(window: &WebviewWindow, width: f64, height: f64, prefs: &UiPrefs) -
     if let Ok(hwnd) = window.hwnd() {
         use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
         if unsafe { SetWindowPos(hwnd, None, x, y, w as i32, h as i32, SWP_NOZORDER | SWP_NOACTIVATE) }.is_ok() {
+            enforce_borderless(window);
             return Ok(());
         }
     }
     window.set_position(PhysicalPosition::new(x, y))?;
     window.set_size(PhysicalSize::new(w, h))?;
+    enforce_borderless(window);
     Ok(())
 }
 

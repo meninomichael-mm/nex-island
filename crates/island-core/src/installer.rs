@@ -43,7 +43,7 @@ fn save(path: &Path, v: &Value) -> anyhow::Result<()> {
     }
     if path.exists() {
         let mut backup = path.as_os_str().to_owned();
-        backup.push(".claude-island.bak");
+        backup.push(".nex-island.bak");
         let backup = std::path::PathBuf::from(backup);
         if !backup.exists() {
             std::fs::copy(path, &backup)?;
@@ -182,8 +182,8 @@ mod tests {
         assert_eq!(v["model"], "opus");
         assert_eq!(v["hooks"]["Stop"][0]["hooks"][0]["command"], "echo done");
         assert_eq!(ours_count(&v, "Stop"), 1);
-        assert!(dir.path().join("settings.json.claude-island.bak").exists());
-        let backup: Value = read(&dir.path().join("settings.json.claude-island.bak"));
+        assert!(dir.path().join("settings.json.nex-island.bak").exists());
+        let backup: Value = read(&dir.path().join("settings.json.nex-island.bak"));
         assert_eq!(backup, original);
     }
 

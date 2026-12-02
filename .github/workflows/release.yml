@@ -58,11 +58,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: Claude Island v__VERSION__
+          releaseName: NEX Island v__VERSION__
           releaseBody: |
             Instalador para Windows (x64).
 
-            1. Baixar o `Claude Island_*_x64-setup.exe` abaixo e executar. O instalador não é assinado: em "O Windows protegeu o computador", clicar em **Mais informações → Executar assim mesmo**.
+            1. Baixar o `NEX Island_*_x64-setup.exe` abaixo e executar. O instalador não é assinado: em "O Windows protegeu o computador", clicar em **Mais informações → Executar assim mesmo**.
             2. No app, ir em **Configurações → Instalar hooks**.
             3. Reiniciar as sessões do Claude Code.
           releaseDraft: false

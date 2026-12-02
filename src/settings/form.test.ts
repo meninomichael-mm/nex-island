@@ -35,17 +35,26 @@ const change = (el: HTMLInputElement | HTMLSelectElement, value: string | boolea
 };
 
 beforeEach(() => {
-  document.body.innerHTML = '<main id="app"></main>';
+  document.body.innerHTML = '<div id="app"></div>';
   root = document.getElementById('app')!;
 });
 
 describe('renderSettings', () => {
+  it('shows the NEX logo beside the product name', () => {
+    renderSettings(root, view(), makeActions());
+    const logo = root.querySelector('.brand-lockup .brand-mark');
+    expect(logo?.tagName.toLowerCase()).toBe('svg');
+    expect(logo?.getAttribute('aria-hidden')).toBe('true');
+    expect(root.querySelector('.brand-lockup')?.textContent).toContain('NEX Island');
+  });
+
   it('shows the folder for new claude sessions', () => {
     renderSettings(root, view({ prefs: { ...view().prefs, session_dir: 'D:\\repos' } }), makeActions());
     const input = field<HTMLInputElement>('session-dir');
     expect(input.value).toBe('D:\\repos');
     expect(input.placeholder).toBe('Documents\\GitHub');
-    expect(input.closest('label')!.textContent).toContain('Pasta das sessões novas');
+    expect(input.closest('.setting-field')!.textContent).toContain('Pasta das sessões novas');
+    expect(root.querySelector<HTMLLabelElement>('label[for="session-dir"]')!.htmlFor).toBe('session-dir');
   });
 
   it('saves the folder for new sessions, empty as null', () => {
@@ -66,6 +75,7 @@ describe('renderSettings', () => {
     expect(field<HTMLInputElement>('visible').checked).toBe(true);
     expect(field<HTMLInputElement>('autostart').checked).toBe(false);
     expect(root.querySelector('[data-action="hooks"]')!.textContent).toBe('Remover hooks');
+    expect(root.querySelector('.hooks-indicator')!.getAttribute('data-installed')).toBe('true');
   });
 
   it('saves the shape keeping the other preferences', async () => {
@@ -80,6 +90,30 @@ describe('renderSettings', () => {
     renderSettings(root, view(), actions);
     change(field<HTMLSelectElement>('default_size'), 'minimal');
     expect(actions.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ default_size: 'minimal' }));
+  });
+
+  it('announces when preferences are saved', async () => {
+    const actions = makeActions();
+    renderSettings(root, view(), actions);
+    change(field<HTMLSelectElement>('default_size'), 'minimal');
+    await vi.waitFor(() => {
+      expect(root.querySelector('.save-indicator')!.getAttribute('data-state')).toBe('saved');
+      expect(root.querySelector('[data-save-label]')!.textContent).toBe('Alterações salvas');
+    });
+  });
+
+  it('announces preference save errors', async () => {
+    const actions = makeActions();
+    actions.savePrefs = vi.fn(async () => {
+      throw new Error('disco indisponível');
+    });
+    renderSettings(root, view(), actions);
+    change(field<HTMLSelectElement>('default_size'), 'minimal');
+    await vi.waitFor(() => {
+      expect(root.querySelector('.save-indicator')!.getAttribute('data-state')).toBe('error');
+      expect(root.querySelector('[data-save-label]')!.textContent).toBe('Não foi possível salvar');
+      expect(root.querySelector('.error')!.textContent).toContain('disco indisponível');
+    });
   });
 
   it('moving to another monitor centers the island on it', () => {
@@ -133,6 +167,24 @@ describe('customize tab', () => {
     expect(panel('customize').hidden).toBe(false);
     expect(panel('general').hidden).toBe(true);
     expect(tab('customize').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('moves between tabs with arrow keys and keeps one tab in the tab order', () => {
+    renderSettings(root, view(), makeActions());
+    const general = tab('general');
+    const customize = tab('customize');
+
+    general.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+    expect(document.activeElement).toBe(customize);
+    expect(customize.tabIndex).toBe(0);
+    expect(general.tabIndex).toBe(-1);
+    expect(panel('customize').hidden).toBe(false);
+
+    customize.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+
+    expect(document.activeElement).toBe(general);
+    expect(panel('general').hidden).toBe(false);
   });
 
   it('fills each face theme with a live preview', () => {

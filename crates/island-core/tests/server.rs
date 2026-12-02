@@ -191,7 +191,7 @@ async fn deny_click_returns_deny_json_with_message() {
     assert_eq!(
         body,
         json!({"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{
-            "behavior":"deny","message":"Negado pelo usuário na Claude Island."}}})
+            "behavior":"deny","message":"Negado pelo usuário na NEX Island."}}})
     );
 }
 

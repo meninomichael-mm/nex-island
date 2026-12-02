@@ -1,4 +1,4 @@
-# Claude Island
+# NEX Island
 
 Uma "ilha" no topo da tela do Windows, no estilo Dynamic Island, com um rostinho animado que mostra o que as sessões do Claude Code estão fazendo. Pela própria ilha dá para aprovar ou negar pedidos de permissão e acompanhar uma lista de tarefas com alertas, sem trocar de janela.
 
@@ -59,21 +59,21 @@ Em **Configurações → Personalizar**, cada expressão pode usar um tema difer
 
 ## Instalação
 
-1. Baixar o `Claude Island_<versão>_x64-setup.exe` em [Releases](../../releases).
+1. Baixar o `NEX Island_<versão>_x64-setup.exe` em [Releases](../../releases).
 2. Executar o instalador. Ele não é assinado: na tela "O Windows protegeu o computador", clicar em **Mais informações → Executar assim mesmo**. A instalação é por usuário e não pede administrador.
-3. Abrir o Claude Island, ir em **Configurações** e clicar em **Instalar hooks**.
+3. Abrir a NEX Island, ir em **Configurações** e clicar em **Instalar hooks**.
 4. Reiniciar as sessões do Claude Code abertas, para carregarem os hooks.
 
 Requisitos: Windows 10/11 com WebView2 (já incluso no Windows 11) e uma versão do Claude Code com hooks HTTP.
 
 ### Como a conexão funciona
 
-- Na primeira execução, o app cria `%APPDATA%\claude-island\config.json` com a porta (padrão `47823`) e um token aleatório.
-- **Instalar hooks** grava em `~/.claude/settings.json` hooks HTTP para `http://127.0.0.1:<porta>/hooks/<evento>`, com o cabeçalho `Authorization: Bearer <token>`. Antes de gravar, faz backup em `settings.json.claude-island.bak`.
+- Na primeira execução, o app cria `%APPDATA%\nex-island\config.json` com a porta (padrão `47823`) e um token aleatório. Dados de versões anteriores em `%APPDATA%\claude-island` são migrados automaticamente para a nova pasta, sem sobrescrever arquivos já existentes.
+- **Instalar hooks** grava em `~/.claude/settings.json` hooks HTTP para `http://127.0.0.1:<porta>/hooks/<evento>`, com o cabeçalho `Authorization: Bearer <token>`. Antes de gravar, faz backup em `settings.json.nex-island.bak`.
 - Tudo roda em `127.0.0.1`: nada sai da máquina.
 - Se a porta estiver ocupada, a ilha mostra "Porta ocupada".
 
-As tarefas ficam em `%APPDATA%\claude-island\tasks.json`. Tarefas concluídas há mais de 30 dias são removidas.
+As tarefas ficam em `%APPDATA%\nex-island\tasks.json`. Tarefas concluídas há mais de 30 dias são removidas.
 
 ## Desenvolvimento
 
