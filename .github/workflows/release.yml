@@ -2,12 +2,17 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -38,6 +43,9 @@ jobs:
 
   release:
     needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +68,13 @@ jobs:
           tagName: v__VERSION__
           releaseName: NEX Island v__VERSION__
           releaseBody: |
+            ### Patch notes
+
+            - Renamed Claude Island to NEX Island.
+            - Stabilized island resizing when hovering.
+
+            ### Instalação
+
             Instalador para Windows (x64).
 
             1. Baixar o `NEX Island_*_x64-setup.exe` abaixo e executar. O instalador não é assinado: em "O Windows protegeu o computador", clicar em **Mais informações → Executar assim mesmo**.
