@@ -16,7 +16,7 @@ O desenvolvimento continua no Windows. O Mac é só para testar, então ele prec
 ## Fora do escopo
 
 - Linux.
-- Assinatura com Apple Developer ID e notarização (a build é sem assinatura da Apple; ver "Assinatura").
+- Assinatura com Apple Developer ID e notarização (ver "Assinatura").
 - Esconder a ilha em compartilhamento de tela (content protection): fica desligado, como hoje.
 - Atalhos globais de teclado (não existem no Windows hoje).
 
@@ -24,7 +24,8 @@ O desenvolvimento continua no Windows. O Mac é só para testar, então ele prec
 
 - Regressão no Windows.
 - Pedir a permissão "Gravação de Tela" no Mac: assusta e não é necessária.
-- Mac perder as permissões concedidas a cada build nova sem que o README explique o que fazer.
+- Exigir certificado, segredo ou conta de desenvolvedor para instalar.
+- Mac perder as permissões concedidas a cada versão nova sem que o README explique o que fazer.
 
 ## Abordagens consideradas
 
@@ -46,8 +47,8 @@ Referência: o Perssua (Electron, macOS/Windows/Linux, código fechado) segue o 
 | Dock | `ActivationPolicy::Accessory` no `setup`: sem ícone no Dock nem no Cmd+Tab, como o `skipTaskbar` no Windows. |
 | Foco do teclado (`set_keyboard_focus`) | Mac: guarda o app que está à frente (`NSWorkspace.frontmostApplication`), torna o painel janela-chave e ativa o app; ao desligar, devolve a frente ao app guardado. Mesmo comando que o front já chama. |
 | Clique atravessando (`set_hit_region`) | O Mac não tem região de janela. O comando guarda o retângulo; uma tarefa a cada ~50 ms lê a posição do cursor e chama `set_ignore_cursor_events(true)` fora do retângulo e `false` dentro. Com `rect: null`, a janela inteira recebe cliques. O teste "está dentro?" é função pura. |
-| Posição e notch | `place()` no Mac usa `set_position`/`set_size` (o caminho que já existe fora do Windows). `MonitorBox` ganha `top_inset` (`NSScreen.safeAreaInsets.top`, 0 sem notch e no Windows). Proposta: no formato notch, num Mac com notch físico, a ilha começa logo abaixo do notch (senão o centro dela fica escondido atrás da câmera). |
-| Botão Claude — abrir sessão | Mac: grava um script `.command` temporário (`cd '<pasta>' && exec claude`, com a pasta escapada para shell) e roda `open -a Terminal <script>`. Não pede a permissão de Automação, que `osascript` pediria. Pasta padrão `~/Documents/GitHub`, igual ao Windows. |
+| Posição e notch | `place()` no Mac usa `set_position`/`set_size` (o caminho que já existe fora do Windows). `MonitorBox` ganha `top_inset` (`NSScreen.safeAreaInsets.top`, 0 sem notch e no Windows). No formato notch, num Mac com notch físico, a ilha começa logo abaixo do notch (`y = m.y + top_inset`); sem notch, no topo como hoje. Contornar o notch ficou descartado (reescreveria o layout). |
+| Botão Claude — abrir sessão | Mac (Terminal.app): grava um script `.command` temporário (`cd '<pasta>' && exec claude`, com a pasta escapada para shell) e roda `open -a Terminal <script>`. Não pede a permissão de Automação, que `osascript` pediria. Pasta padrão `~/Documents/GitHub`, igual ao Windows. |
 | Botão Claude — uso do plano | No Mac, o Claude Code guarda o login no Chaveiro, não em `~/.claude/.credentials.json`. Ordem: arquivo (se existir), depois `security find-generic-password -s "Claude Code-credentials" -w`. O JSON tem o mesmo formato, então `read_token` não muda. Na primeira vez o macOS pergunta se libera o acesso ao Chaveiro ("Sempre permitir"). |
 | Foco na sessão — processo | `pid_of_peer`: `lsof -nP -iTCP:<porta do cliente> -sTCP:ESTABLISHED -Fp`, ignorando o próprio pid. `parent_map`: `ps -axo pid=,ppid=`. Os dois com parsers puros e testados. |
 | Foco na sessão — janela | Lista as janelas dos processos da cadeia por AppleScript (System Events: nome do processo, `unix id`, nomes das janelas) e escolhe com a lógica que já existe (`pick_session_window`). Traz para a frente com `AXRaise` + `frontmost`. Nunca usa `CGWindowListCopyWindowInfo` (os títulos exigiriam Gravação de Tela). |
@@ -67,11 +68,11 @@ Referência: o Perssua (Electron, macOS/Windows/Linux, código fechado) segue o 
 
 ## Assinatura
 
-- Sem Developer ID: o Gatekeeper bloqueia a primeira abertura. O README explica `xattr -cr "/Applications/NEX Island.app"` (ou clique direito → Abrir).
-- As permissões do macOS (Acessibilidade, Chaveiro) ficam presas à assinatura. Assinatura ad hoc muda a cada build, e o Mac esquece a permissão.
-- Por isso o CI assina com um certificado autoassinado fixo, guardado nos secrets `APPLE_CERTIFICATE` e `APPLE_CERTIFICATE_PASSWORD`, com a identidade em `APPLE_SIGNING_IDENTITY`. O Tauri já lê essas variáveis.
-- Sem os secrets, a build sai com assinatura ad hoc e o README explica como remover e adicionar o app de novo em Privacidade e Segurança.
-- Gerar o certificado é um passo único do dono do repositório, documentado no README.
+- Objetivo: a `.dmg` instala em qualquer Mac, como o `.exe` no Windows, sem segredo nem certificado de ninguém.
+- Sem Apple Developer ID e notarização, nenhum app baixado abre direto no macOS. Na primeira abertura o Mac bloqueia, e no macOS 15+ o caminho é **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim** (uma vez). É o equivalente ao "O Windows protegeu o computador" do `.exe` sem assinatura. O README explica.
+- A build usa assinatura ad hoc (`bundle.macOS.signingIdentity: "-"`), gratuita e obrigatória no Apple Silicon. Sem secrets no CI.
+- Efeito colateral aceito: a assinatura ad hoc muda a cada versão, então depois de atualizar o macOS pode pedir de novo Acessibilidade e o acesso ao Chaveiro. O README explica como remover e adicionar o app de novo em Privacidade e Segurança.
+- Se um dia houver Developer ID, o `tauri-action` usa os secrets `APPLE_CERTIFICATE`, `APPLE_ID` etc. sem mudar código.
 
 ## Testes
 
