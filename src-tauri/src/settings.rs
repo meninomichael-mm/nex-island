@@ -26,6 +26,7 @@ pub struct SettingsView {
     hooks_installed: bool,
     autostart: bool,
     island_visible: bool,
+    platform: &'static str,
 }
 
 fn island(app: &AppHandle) -> Option<WebviewWindow> {
@@ -187,6 +188,7 @@ pub fn get_settings(app: AppHandle, state: State<AppState>) -> SettingsView {
         hooks_installed: installer::is_installed(&tray::settings_path(), state.shared.config.port).unwrap_or(false),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         island_visible: state.user_visible.load(std::sync::atomic::Ordering::SeqCst),
+        platform: if cfg!(target_os = "macos") { "macos" } else { "windows" },
     }
 }
 

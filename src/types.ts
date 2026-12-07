@@ -105,4 +105,5 @@ export interface SettingsView {
   hooksInstalled: boolean;
   autostart: boolean;
   islandVisible: boolean;
+  platform: 'windows' | 'macos';
 }

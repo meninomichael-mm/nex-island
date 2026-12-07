@@ -14,6 +14,7 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   hooksInstalled: true,
   autostart: false,
   islandVisible: true,
+  platform: 'windows',
   ...over,
 });
 
@@ -55,6 +56,22 @@ describe('renderSettings', () => {
     expect(input.placeholder).toBe('Documents\\GitHub');
     expect(input.closest('.setting-field')!.textContent).toContain('Pasta das sessões novas');
     expect(root.querySelector<HTMLLabelElement>('label[for="session-dir"]')!.htmlFor).toBe('session-dir');
+  });
+
+  it('uses Windows wording for startup on Windows', () => {
+    renderSettings(root, view(), makeActions());
+    expect(root.textContent).toContain('Com o Windows');
+    expect(root.textContent).toContain('Iniciar com o Windows');
+    expect(root.textContent).toContain('Abrir a NEX Island ao entrar no Windows');
+  });
+
+  it('uses macOS wording and folder hint on mac', () => {
+    renderSettings(root, view({ platform: 'macos' }), makeActions());
+    expect(root.textContent).toContain('Com o macOS');
+    expect(root.textContent).toContain('Iniciar com o macOS');
+    expect(root.textContent).toContain('Abrir a NEX Island ao entrar no macOS');
+    expect(root.textContent).not.toContain('Windows');
+    expect(field<HTMLInputElement>('session-dir').placeholder).toBe('~/Documents/GitHub');
   });
 
   it('saves the folder for new sessions, empty as null', () => {

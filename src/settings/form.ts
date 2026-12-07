@@ -133,14 +133,14 @@ const TEMPLATE = `
             </div>
             <div class="setting-field">
               <label for="session-dir">Pasta das sessões novas</label>
-              <input id="session-dir" type="text" name="session-dir" placeholder="Documents\\GitHub" spellcheck="false" autocomplete="off" />
+              <input id="session-dir" type="text" name="session-dir" placeholder="{{session-dir-hint}}" spellcheck="false" autocomplete="off" />
               <small class="field-hint">Usada ao abrir uma nova sessão pelo botão Claude.</small>
             </div>
           </section>
           <section class="settings-card">
-            <header class="card-heading"><span class="card-index">04</span><div><h3>Com o Windows</h3><p>Uma presença discreta no seu dia</p></div></header>
+            <header class="card-heading"><span class="card-index">04</span><div><h3>Com o {{os}}</h3><p>Uma presença discreta no seu dia</p></div></header>
             <label class="setting-row toggle-row" for="autostart">
-              <span class="setting-copy"><strong>Iniciar com o Windows</strong><small>Abrir a NEX Island ao entrar no Windows</small></span>
+              <span class="setting-copy"><strong>Iniciar com o {{os}}</strong><small>Abrir a NEX Island ao entrar no {{os}}</small></span>
               <input id="autostart" class="switch" type="checkbox" name="autostart" />
             </label>
           </section>
@@ -164,7 +164,11 @@ const TEMPLATE = `
 `;
 
 export function renderSettings(root: HTMLElement, view: SettingsView, actions: SettingsActions): void {
-  root.innerHTML = TEMPLATE;
+  const mac = view.platform === 'macos';
+  root.innerHTML = TEMPLATE.replace(/{{os}}/g, mac ? 'macOS' : 'Windows').replace(
+    '{{session-dir-hint}}',
+    mac ? '~/Documents/GitHub' : 'Documents\\GitHub',
+  );
   let prefs: UiPrefs = { ...view.prefs, themes: { ...CLASSIC_THEMES, ...view.prefs.themes } };
   let hooksInstalled = view.hooksInstalled;
 
