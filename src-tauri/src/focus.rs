@@ -152,10 +152,17 @@ pub fn pid_of_peer(peer: std::net::SocketAddr) -> Option<u32> {
 }
 
 pub fn accessibility_missing() -> bool {
-    #[cfg(target_os = "macos")]
-    return !mac::accessibility_trusted();
-    #[cfg(not(target_os = "macos"))]
-    false
+    cfg!(target_os = "macos") && !accessibility_trusted()
+}
+
+#[cfg(target_os = "macos")]
+fn accessibility_trusted() -> bool {
+    mac::accessibility_trusted()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn accessibility_trusted() -> bool {
+    true
 }
 
 #[cfg(target_os = "macos")]

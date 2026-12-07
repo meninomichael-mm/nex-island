@@ -35,7 +35,7 @@ fn island(app: &AppHandle) -> Option<WebviewWindow> {
 
 fn set_island_topmost(app: &AppHandle, enabled: bool) -> tauri::Result<()> {
     if let Some(w) = island(app) {
-        w.set_always_on_top(enabled)?;
+        window::set_topmost(&w, enabled)?;
     }
     Ok(())
 }

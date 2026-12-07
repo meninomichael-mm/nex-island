@@ -1,6 +1,7 @@
 mod alerts;
 mod claude;
 mod focus;
+mod mac_window;
 mod paths;
 mod settings;
 mod task_commands;
@@ -273,6 +274,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         tray::set_tooltip(&handle, &t);
     }
     animate_tray(&handle, shared);
+
+    #[cfg(target_os = "macos")]
+    {
+        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+        window::start_cursor_watch(&handle);
+    }
 
     if let Some(w) = app.get_webview_window("main") {
         window::make_non_activating(&w);

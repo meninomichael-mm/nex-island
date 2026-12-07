@@ -89,15 +89,22 @@ fn keychain_credentials() -> Option<String> {
 pub fn new_claude_session(state: State<AppState>) -> bool {
     let configured = state.ui.lock().unwrap().session_dir.clone();
     let dir = session_dir(configured.as_deref(), &crate::paths::home());
-    #[cfg(windows)]
-    return launch_commands(&dir).iter().any(|(program, args)| spawn(program, args));
-    #[cfg(target_os = "macos")]
-    return open_in_terminal(&dir);
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        let _ = dir;
-        false
-    }
+    open_session_terminal(&dir)
+}
+
+#[cfg(windows)]
+fn open_session_terminal(dir: &Path) -> bool {
+    launch_commands(dir).iter().any(|(program, args)| spawn(program, args))
+}
+
+#[cfg(target_os = "macos")]
+fn open_session_terminal(dir: &Path) -> bool {
+    open_in_terminal(dir)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn open_session_terminal(_dir: &Path) -> bool {
+    false
 }
 
 async fn fetch_usage() -> Result<UsageView, UsageError> {

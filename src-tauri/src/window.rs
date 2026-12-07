@@ -41,8 +41,29 @@ pub fn set_keyboard_focus(enabled: bool, window: WebviewWindow) {
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    if enabled {
+        crate::mac_window::take_keyboard(&window);
+    } else {
+        crate::mac_window::release_keyboard(&window);
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (enabled, window);
+}
+
+#[cfg(target_os = "macos")]
+pub fn set_topmost(window: &WebviewWindow, enabled: bool) -> tauri::Result<()> {
+    if enabled {
+        crate::mac_window::apply_level(window);
+    } else {
+        crate::mac_window::normal_level(window);
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn set_topmost(window: &WebviewWindow, enabled: bool) -> tauri::Result<()> {
+    window.set_always_on_top(enabled)
 }
 
 pub fn make_non_activating(window: &WebviewWindow) {
@@ -58,7 +79,12 @@ pub fn make_non_activating(window: &WebviewWindow) {
             let _ = windows::Win32::UI::Shell::SetWindowSubclass(hwnd, Some(no_activate_proc), 1, 0);
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        crate::mac_window::make_panel(window);
+        crate::mac_window::apply_level(window);
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = window;
 }
 
@@ -122,6 +148,16 @@ unsafe extern "system" fn no_activate_proc(
     unsafe { windows::Win32::UI::Shell::DefSubclassProc(hwnd, msg, wparam, lparam) }
 }
 
+#[cfg(target_os = "macos")]
+fn safe_top_inset(x: f64, width: f64, scale: f64) -> f64 {
+    crate::mac_window::safe_top_inset(x, width) * scale
+}
+
+#[cfg(not(target_os = "macos"))]
+fn safe_top_inset(_x: f64, _width: f64, _scale: f64) -> f64 {
+    0.0
+}
+
 pub fn monitor_boxes(window: &WebviewWindow) -> Vec<MonitorBox> {
     let primary = window.primary_monitor().ok().flatten().and_then(|m| m.name().cloned());
     window
@@ -139,6 +175,7 @@ pub fn monitor_boxes(window: &WebviewWindow) -> Vec<MonitorBox> {
                 w: m.size().width as f64,
                 h: m.size().height as f64,
                 scale: m.scale_factor(),
+                top_inset: safe_top_inset(m.position().x as f64, m.size().width as f64, m.scale_factor()),
             }
         })
         .collect()
@@ -165,7 +202,7 @@ pub fn place(window: &WebviewWindow, width: f64, height: f64, prefs: &UiPrefs) -
     Ok(())
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Clone, Copy, serde::Deserialize)]
 pub struct HitRect {
     x: f64,
     y: f64,
@@ -195,6 +232,78 @@ pub fn set_hit_region(rect: Option<HitRect>, window: WebviewWindow) {
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window;
+        *HIT_RECT.lock().unwrap() = rect;
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (rect, window);
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn contains(rect: &HitRect, x: f64, y: f64) -> bool {
+    x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
+}
+
+#[cfg(target_os = "macos")]
+static HIT_RECT: std::sync::Mutex<Option<HitRect>> = std::sync::Mutex::new(None);
+
+/// macOS has no window regions: let clicks through the transparent part by toggling cursor events.
+#[cfg(target_os = "macos")]
+pub fn start_cursor_watch(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_millis(50));
+        let mut ignoring = false;
+        loop {
+            interval.tick().await;
+            let Some(w) = handle.get_webview_window("main") else { continue };
+            if !w.is_visible().unwrap_or(false) {
+                continue;
+            }
+            let (Ok(cursor), Ok(origin), Ok(scale)) = (w.cursor_position(), w.outer_position(), w.scale_factor())
+            else {
+                continue;
+            };
+            let x = (cursor.x - origin.x as f64) / scale;
+            let y = (cursor.y - origin.y as f64) / scale;
+            let ignore = HIT_RECT.lock().unwrap().is_some_and(|r| !contains(&r, x, y));
+            if ignore != ignoring && w.set_ignore_cursor_events(ignore).is_ok() {
+                ignoring = ignore;
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rect() -> HitRect {
+        HitRect { x: 10.0, y: 0.0, w: 100.0, h: 40.0 }
+    }
+
+    #[test]
+    fn point_inside_is_contained() {
+        assert!(contains(&rect(), 50.0, 20.0));
+    }
+
+    #[test]
+    fn left_and_top_edges_are_inside() {
+        assert!(contains(&rect(), 10.0, 0.0));
+    }
+
+    #[test]
+    fn right_and_bottom_edges_are_outside() {
+        assert!(!contains(&rect(), 110.0, 20.0));
+        assert!(!contains(&rect(), 50.0, 40.0));
+    }
+
+    #[test]
+    fn point_outside_is_not_contained() {
+        assert!(!contains(&rect(), 5.0, 20.0));
+        assert!(!contains(&rect(), 50.0, 60.0));
+    }
 }
