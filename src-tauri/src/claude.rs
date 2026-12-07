@@ -14,10 +14,6 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
 #[derive(Default)]
 pub struct UsageState(pub Mutex<UsageCache>);
 
-fn home() -> PathBuf {
-    std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
-}
-
 pub fn session_dir(configured: Option<&str>, home: &Path) -> PathBuf {
     if let Some(dir) = configured.map(str::trim).filter(|d| !d.is_empty()).map(PathBuf::from) {
         if dir.is_dir() {
@@ -28,6 +24,7 @@ pub fn session_dir(configured: Option<&str>, home: &Path) -> PathBuf {
     if github.is_dir() { github } else { home.to_path_buf() }
 }
 
+#[cfg(windows)]
 pub fn launch_commands(dir: &Path) -> [(String, Vec<String>); 2] {
     let dir = dir.to_string_lossy().to_string();
     let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
@@ -49,20 +46,63 @@ fn spawn(program: &str, args: &[String]) -> bool {
     cmd.spawn().is_ok()
 }
 
-#[cfg(not(windows))]
-fn spawn(program: &str, args: &[String]) -> bool {
-    std::process::Command::new(program).args(args).spawn().is_ok()
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn command_script(dir: &Path) -> String {
+    format!("#!/bin/zsh -l\ncd {} && exec claude\n", shell_quote(&dir.to_string_lossy()))
+}
+
+pub fn pick_credentials(file: Option<String>, keychain: impl FnOnce() -> Option<String>) -> Option<String> {
+    let present = |text: Option<String>| text.filter(|t| !t.trim().is_empty());
+    present(file).or_else(|| present(keychain()))
+}
+
+#[cfg(target_os = "macos")]
+fn open_in_terminal(dir: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    let script = std::env::temp_dir().join("nex-island-claude.command");
+    let written = std::fs::write(&script, command_script(dir))
+        .and_then(|_| std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)));
+    written.is_ok()
+        && std::process::Command::new("open").arg("-a").arg("Terminal").arg(&script).spawn().is_ok()
+}
+
+#[cfg(target_os = "macos")]
+fn keychain_credentials() -> Option<String> {
+    let out = std::process::Command::new("security")
+        .args(["find-generic-password", "-s", "Claude Code-credentials", "-w"])
+        .output()
+        .ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keychain_credentials() -> Option<String> {
+    None
 }
 
 #[tauri::command]
 pub fn new_claude_session(state: State<AppState>) -> bool {
     let configured = state.ui.lock().unwrap().session_dir.clone();
-    let dir = session_dir(configured.as_deref(), &home());
-    launch_commands(&dir).iter().any(|(program, args)| spawn(program, args))
+    let dir = session_dir(configured.as_deref(), &crate::paths::home());
+    #[cfg(windows)]
+    return launch_commands(&dir).iter().any(|(program, args)| spawn(program, args));
+    #[cfg(target_os = "macos")]
+    return open_in_terminal(&dir);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = dir;
+        false
+    }
 }
 
 async fn fetch_usage() -> Result<UsageView, UsageError> {
-    let credentials = std::fs::read_to_string(home().join(".claude").join(".credentials.json")).ok();
+    let file = std::fs::read_to_string(crate::paths::home().join(".claude").join(".credentials.json")).ok();
+    let credentials = pick_credentials(file, keychain_credentials);
     let token = read_token(credentials.as_deref(), crate::now_ms() as i64)?;
     let client = reqwest::Client::builder().timeout(REQUEST_TIMEOUT).build().map_err(|_| UsageError::Network)?;
     let response = client
@@ -122,6 +162,43 @@ mod tests {
         assert_eq!(session_dir(Some(""), &home), github);
     }
 
+    #[test]
+    fn quotes_spaces_and_single_quotes() {
+        assert_eq!(shell_quote("/Users/a/My Projects/o'neil"), r"'/Users/a/My Projects/o'\''neil'");
+    }
+
+    #[test]
+    fn script_cds_and_runs_claude() {
+        let script = command_script(Path::new("/Users/g/Documents/GitHub"));
+        assert!(script.starts_with("#!/bin/zsh -l\n"));
+        assert!(script.contains("cd '/Users/g/Documents/GitHub' && exec claude"));
+    }
+
+    #[test]
+    fn credentials_prefer_file() {
+        let asked = std::cell::Cell::new(false);
+        let picked = pick_credentials(Some("file".into()), || {
+            asked.set(true);
+            Some("keychain".into())
+        });
+        assert_eq!(picked.as_deref(), Some("file"));
+        assert!(!asked.get());
+    }
+
+    #[test]
+    fn credentials_fall_back_to_keychain() {
+        assert_eq!(pick_credentials(None, || Some("keychain".into())).as_deref(), Some("keychain"));
+    }
+
+    #[test]
+    fn credentials_none_when_both_missing_or_empty() {
+        let picked = pick_credentials(Some(String::new()), || None);
+        assert_eq!(picked, None);
+        assert_eq!(read_token(picked.as_deref(), 0), Err(UsageError::NoLogin));
+        assert_eq!(pick_credentials(None, || Some("  ".into())), None);
+    }
+
+    #[cfg(windows)]
     #[test]
     fn launch_uses_windows_terminal_first() {
         let dir = Path::new(r"C:\code");
