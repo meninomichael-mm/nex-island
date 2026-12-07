@@ -1,6 +1,7 @@
 mod alerts;
 mod claude;
 mod focus;
+mod paths;
 mod settings;
 mod task_commands;
 mod tray;
@@ -105,7 +106,8 @@ fn migrate_config_dir(base: &Path) -> (PathBuf, Option<String>) {
 }
 
 fn config_dir() -> (PathBuf, Option<String>) {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
+    let base = paths::data_base(paths::Os::CURRENT, &paths::home(), appdata);
     migrate_config_dir(&base)
 }
 

@@ -15,8 +15,7 @@ const ICON_PX: u32 = 32;
 const APP_ICON_PX: u32 = 256;
 
 pub fn settings_path() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default();
-    home.join(".claude").join("settings.json")
+    crate::paths::home().join(".claude").join("settings.json")
 }
 
 pub fn set_tooltip(app: &AppHandle, text: &str) {
