@@ -53,7 +53,7 @@ pub fn shell_quote(s: &str) -> String {
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn command_script(dir: &Path) -> String {
-    format!("#!/bin/zsh -l\ncd {} && exec claude\n", shell_quote(&dir.to_string_lossy()))
+    format!("#!/bin/zsh -il\ncd {} && claude\nexec zsh -il\n", shell_quote(&dir.to_string_lossy()))
 }
 
 pub fn pick_credentials(file: Option<String>, keychain: impl FnOnce() -> Option<String>) -> Option<String> {
@@ -177,8 +177,7 @@ mod tests {
     #[test]
     fn script_cds_and_runs_claude() {
         let script = command_script(Path::new("/Users/g/Documents/GitHub"));
-        assert!(script.starts_with("#!/bin/zsh -l\n"));
-        assert!(script.contains("cd '/Users/g/Documents/GitHub' && exec claude"));
+        assert_eq!(script, "#!/bin/zsh -il\ncd '/Users/g/Documents/GitHub' && claude\nexec zsh -il\n");
     }
 
     #[test]

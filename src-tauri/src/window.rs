@@ -2,7 +2,9 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 
 use island_core::config::UiPrefs;
 use island_core::layout::{self, MonitorBox};
-use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::WebviewWindow;
+#[cfg(not(target_os = "macos"))]
+use tauri::{PhysicalPosition, PhysicalSize};
 
 static ALLOW_ACTIVATE: AtomicBool = AtomicBool::new(false);
 static PREVIOUS_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
@@ -196,8 +198,17 @@ pub fn place(window: &WebviewWindow, width: f64, height: f64, prefs: &UiPrefs) -
             return Ok(());
         }
     }
-    window.set_position(PhysicalPosition::new(x, y))?;
-    window.set_size(PhysicalSize::new(w, h))?;
+    // macOS converts physical units with the window's current screen scale, not the target monitor's.
+    #[cfg(target_os = "macos")]
+    {
+        window.set_position(tauri::LogicalPosition::new(x as f64 / m.scale, y as f64 / m.scale))?;
+        window.set_size(tauri::LogicalSize::new(w as f64 / m.scale, h as f64 / m.scale))?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        window.set_position(PhysicalPosition::new(x, y))?;
+        window.set_size(PhysicalSize::new(w, h))?;
+    }
     enforce_borderless(window);
     Ok(())
 }

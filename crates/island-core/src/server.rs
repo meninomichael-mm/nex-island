@@ -112,7 +112,12 @@ async fn handle(
         return StatusCode::OK.into_response();
     };
     let now = (shared.clock)();
-    let pid = extensions.get::<ConnectInfo<SocketAddr>>().and_then(|ConnectInfo(addr)| (shared.peer_pid)(*addr));
+    let known = shared.store.lock().unwrap().pid_of(&session.session_id).is_some();
+    let pid = if known {
+        None
+    } else {
+        extensions.get::<ConnectInfo<SocketAddr>>().and_then(|ConnectInfo(addr)| (shared.peer_pid)(*addr))
+    };
     {
         let mut store = shared.store.lock().unwrap();
         store.apply(&session, &event, now);

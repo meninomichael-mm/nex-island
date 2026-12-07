@@ -112,6 +112,7 @@ Cada push numa branch que não seja `main` roda o workflow [`macos.yml`](.github
 O código nativo do macOS não tem teste automático. Antes de publicar, conferir:
 
 - [ ] A ilha fica acima da barra de menus, em todas as mesas e sobre apps em tela cheia; no MacBook com notch, no formato notch, fica logo abaixo do notch.
+- [ ] Trocar a ilha entre a tela do MacBook e um monitor externo (Configurações → Monitor) a coloca na posição e no tamanho certos.
 - [ ] Clicar na ilha não tira o foco do app da frente.
 - [ ] O clique atravessa a parte transparente em volta da ilha.
 - [ ] O formulário de tarefas aceita digitação e Cmd+V; ao fechar, o foco volta ao app anterior.

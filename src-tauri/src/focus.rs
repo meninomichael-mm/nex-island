@@ -132,8 +132,7 @@ pub fn pid_of_peer(_peer: std::net::SocketAddr) -> Option<u32> {
 
 #[cfg(target_os = "macos")]
 pub fn focus_session(pid: Option<u32>, project: &str) -> bool {
-    if !mac::accessibility_trusted() {
-        mac::open_accessibility_settings();
+    if !mac::accessibility_trusted(true) {
         return false;
     }
     let windows = mac::list_windows();
@@ -151,25 +150,41 @@ pub fn pid_of_peer(peer: std::net::SocketAddr) -> Option<u32> {
     mac::pid_of_local_port(peer.port())
 }
 
-pub fn accessibility_missing() -> bool {
-    cfg!(target_os = "macos") && !accessibility_trusted()
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn is_automation_denied(stderr: &str) -> bool {
+    stderr.contains("-1743")
 }
 
+/// Why going to a session can't work right now, as a notice (title, detail).
 #[cfg(target_os = "macos")]
-fn accessibility_trusted() -> bool {
-    mac::accessibility_trusted()
+pub fn focus_blocker() -> Option<(&'static str, &'static str)> {
+    if !mac::accessibility_trusted(false) {
+        return Some((
+            "Acessibilidade",
+            "Permita a NEX Island em Privacidade e Segurança → Acessibilidade para ir até a sessão",
+        ));
+    }
+    mac::automation_denied().then_some((
+        "Automação",
+        "Permita a NEX Island controlar o System Events em Privacidade e Segurança → Automação",
+    ))
 }
 
 #[cfg(not(target_os = "macos"))]
-fn accessibility_trusted() -> bool {
-    true
+pub fn focus_blocker() -> Option<(&'static str, &'static str)> {
+    None
 }
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use super::{parse_lsof_pids, parse_ps, parse_window_list, WindowInfo};
+    use super::{is_automation_denied, parse_lsof_pids, parse_ps, parse_window_list, WindowInfo};
+    use objc2_foundation::{NSDictionary, NSNumber, NSString};
     use std::collections::HashMap;
+    use std::ffi::c_void;
     use std::process::Command;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static AUTOMATION_DENIED: AtomicBool = AtomicBool::new(false);
 
     const LIST_WINDOWS: &str = r#"
 set out to ""
@@ -191,7 +206,7 @@ return out
 
     #[link(name = "ApplicationServices", kind = "framework")]
     unsafe extern "C" {
-        fn AXIsProcessTrusted() -> bool;
+        fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
     }
 
     fn output(program: &str, args: &[&str]) -> Option<String> {
@@ -199,18 +214,26 @@ return out
         out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
-    pub fn accessibility_trusted() -> bool {
-        unsafe { AXIsProcessTrusted() }
+    fn osascript(script: &str) -> Option<String> {
+        let out = Command::new("osascript").args(["-e", script]).output().ok()?;
+        AUTOMATION_DENIED.store(is_automation_denied(&String::from_utf8_lossy(&out.stderr)), Ordering::SeqCst);
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
-    pub fn open_accessibility_settings() {
-        let _ = Command::new("open")
-            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-            .spawn();
+    pub fn automation_denied() -> bool {
+        AUTOMATION_DENIED.load(Ordering::SeqCst)
+    }
+
+    /// With `prompt`, macOS adds the app to the Accessibility list and shows its own dialog.
+    pub fn accessibility_trusted(prompt: bool) -> bool {
+        let key = NSString::from_str("AXTrustedCheckOptionPrompt");
+        let value = NSNumber::new_bool(prompt);
+        let options = NSDictionary::from_slices(&[&*key], &[&*value]);
+        unsafe { AXIsProcessTrustedWithOptions(objc2::rc::Retained::as_ptr(&options).cast()) }
     }
 
     pub fn pid_of_local_port(port: u16) -> Option<u32> {
-        let filter = format!("-iTCP:{port}");
+        let filter = format!("-iTCP@127.0.0.1:{port}");
         let out = output("lsof", &["-nP", &filter, "-sTCP:ESTABLISHED", "-Fp"])?;
         parse_lsof_pids(&out, std::process::id())
     }
@@ -220,7 +243,7 @@ return out
     }
 
     pub fn list_windows() -> Vec<(u32, WindowInfo, usize)> {
-        output("osascript", &["-e", LIST_WINDOWS]).map(|out| parse_window_list(&out)).unwrap_or_default()
+        osascript(LIST_WINDOWS).map(|out| parse_window_list(&out)).unwrap_or_default()
     }
 
     pub fn raise(pid: u32, index: usize) -> bool {
@@ -231,7 +254,7 @@ return out
              perform action \"AXRaise\" of window {index} of p
              end tell"
         );
-        output("osascript", &["-e", &script]).is_some()
+        osascript(&script).is_some()
     }
 }
 
@@ -502,6 +525,15 @@ mod tests {
     #[test]
     fn ps_parses_pairs_and_skips_garbage() {
         assert_eq!(parse_ps("  1     0\n 50  1\nbad\n"), HashMap::from([(1, 0), (50, 1)]));
+    }
+
+    #[test]
+    fn detects_automation_denied() {
+        assert!(is_automation_denied(
+            "execution error: Not authorized to send Apple events to System Events. (-1743)"
+        ));
+        assert!(!is_automation_denied("execution error: Can't get window 3. (-1719)"));
+        assert!(!is_automation_denied(""));
     }
 
     #[test]

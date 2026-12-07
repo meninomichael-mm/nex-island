@@ -154,6 +154,17 @@ async fn records_the_pid_of_the_calling_process() {
 }
 
 #[tokio::test]
+async fn looks_up_the_pid_once_per_session() {
+    let h = start(DecisionMode::Hold, 30).await;
+    post(&h, "UserPromptSubmit", &event("UserPromptSubmit", "a", json!({ "prompt": "Fix" }))).await;
+    post(&h, "UserPromptSubmit", &event("UserPromptSubmit", "a", json!({ "prompt": "Again" }))).await;
+    post(&h, "UserPromptSubmit", &event("UserPromptSubmit", "b", json!({ "prompt": "Other" }))).await;
+    assert_eq!(h.peers.lock().unwrap().len(), 2);
+    assert_eq!(h.shared.store.lock().unwrap().pid_of("a"), Some(PEER_PID));
+    assert_eq!(h.shared.store.lock().unwrap().pid_of("b"), Some(PEER_PID));
+}
+
+#[tokio::test]
 async fn allow_click_returns_allow_json() {
     let h = start(DecisionMode::Hold, 30).await;
     let pending = {

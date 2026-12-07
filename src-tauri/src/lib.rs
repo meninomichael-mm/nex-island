@@ -127,14 +127,23 @@ fn open_session(session_id: String, state: State<AppState>) -> bool {
         (store.cwd_of(&session_id), store.pid_of(&session_id))
     };
     let Some(cwd) = cwd else { return false };
-    let focused = focus::focus_session(pid, &project_of(&cwd));
-    if !focused && focus::accessibility_missing() {
-        state.shared.store.lock().unwrap().notice(
-            "Acessibilidade",
-            "Permita a NEX Island em Privacidade e Segurança → Acessibilidade para ir até a sessão",
-            now_ms(),
-        );
-        state.shared.notify();
+    let project = project_of(&cwd);
+    if cfg!(target_os = "macos") {
+        // osascript can take seconds; keep the island responsive.
+        let shared = state.shared.clone();
+        std::thread::spawn(move || focus_and_notify(&shared, pid, &project));
+        return true;
+    }
+    focus_and_notify(&state.shared, pid, &project)
+}
+
+fn focus_and_notify(shared: &Shared, pid: Option<u32>, project: &str) -> bool {
+    let focused = focus::focus_session(pid, project);
+    if !focused {
+        if let Some((title, detail)) = focus::focus_blocker() {
+            shared.store.lock().unwrap().notice(title, detail, now_ms());
+            shared.notify();
+        }
     }
     focused
 }
