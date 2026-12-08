@@ -1,6 +1,8 @@
 mod alerts;
 mod claude;
 mod focus;
+mod mac_window;
+mod paths;
 mod settings;
 mod task_commands;
 mod tray;
@@ -105,7 +107,8 @@ fn migrate_config_dir(base: &Path) -> (PathBuf, Option<String>) {
 }
 
 fn config_dir() -> (PathBuf, Option<String>) {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
+    let base = paths::data_base(paths::Os::CURRENT, &paths::home(), appdata);
     migrate_config_dir(&base)
 }
 
@@ -124,7 +127,25 @@ fn open_session(session_id: String, state: State<AppState>) -> bool {
         (store.cwd_of(&session_id), store.pid_of(&session_id))
     };
     let Some(cwd) = cwd else { return false };
-    focus::focus_session(pid, &project_of(&cwd))
+    let project = project_of(&cwd);
+    if cfg!(target_os = "macos") {
+        // osascript can take seconds; keep the island responsive.
+        let shared = state.shared.clone();
+        std::thread::spawn(move || focus_and_notify(&shared, pid, &project));
+        return true;
+    }
+    focus_and_notify(&state.shared, pid, &project)
+}
+
+fn focus_and_notify(shared: &Shared, pid: Option<u32>, project: &str) -> bool {
+    let focused = focus::focus_session(pid, project);
+    if !focused {
+        if let Some((title, detail)) = focus::focus_blocker() {
+            shared.store.lock().unwrap().notice(title, detail, now_ms());
+            shared.notify();
+        }
+    }
+    focused
 }
 
 #[tauri::command]
@@ -262,6 +283,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         tray::set_tooltip(&handle, &t);
     }
     animate_tray(&handle, shared);
+
+    #[cfg(target_os = "macos")]
+    {
+        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+        window::start_cursor_watch(&handle);
+    }
 
     if let Some(w) = app.get_webview_window("main") {
         window::make_non_activating(&w);

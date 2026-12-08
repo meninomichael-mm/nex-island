@@ -1,6 +1,6 @@
 # NEX Island
 
-Uma "ilha" no topo da tela do Windows, no estilo Dynamic Island, com um rostinho animado que mostra o que as sessões do Claude Code estão fazendo. Pela própria ilha dá para aprovar ou negar pedidos de permissão e acompanhar uma lista de tarefas com alertas, sem trocar de janela.
+Uma "ilha" no topo da tela do Windows e do macOS, no estilo Dynamic Island, com um rostinho animado que mostra o que as sessões do Claude Code estão fazendo. Pela própria ilha dá para aprovar ou negar pedidos de permissão e acompanhar uma lista de tarefas com alertas, sem trocar de janela.
 
 ![Ilha no tamanho compacto](docs/images/compact.png)
 
@@ -30,10 +30,10 @@ No horário do alerta a ilha aparece, mesmo se estiver oculta, com **Depois** (a
 
 No tamanho compacto, o botão com o logo do Claude (ao lado do ☰):
 
-- **Clique:** abre uma aba nova no Windows Terminal rodando `claude` na pasta configurada (padrão `Documents\GitHub`). Sem Windows Terminal, abre um console comum.
+- **Clique:** abre uma aba nova no Windows Terminal rodando `claude` na pasta configurada (padrão `Documents\GitHub`). Sem Windows Terminal, abre um console comum. No macOS, abre o Terminal na pasta configurada (padrão `~/Documents/GitHub`).
 - **Mouse parado em cima (meio segundo):** a ilha expande e mostra o uso do plano — sessão atual (janela de 5 horas) e semanal de todos os modelos, com o percentual e quando cada limite zera. Azul até 79%, laranja de 80% a 94%, vermelho a partir de 95%. O painel também tem o botão "Nova sessão".
 
-O uso vem do mesmo endpoint que o `/usage` do Claude Code consulta, autenticado com o login de `~/.claude/.credentials.json`. O token é lido só localmente e enviado só para a Anthropic; o resultado fica em cache por 2 minutos. O endpoint não é documentado: se mudar, a ilha mostra "Uso indisponível" e o clique continua funcionando.
+O uso vem do mesmo endpoint que o `/usage` do Claude Code consulta, autenticado com o login de `~/.claude/.credentials.json` (no macOS, do Chaveiro, item "Claude Code-credentials"; na primeira vez o macOS pergunta se libera o acesso: clicar em **Sempre permitir**). O token é lido só localmente e enviado só para a Anthropic; o resultado fica em cache por 2 minutos. O endpoint não é documentado: se mudar, a ilha mostra "Uso indisponível" e o clique continua funcionando.
 
 ### Temas de expressão
 
@@ -55,7 +55,7 @@ Em **Configurações → Personalizar**, cada expressão pode usar um tema difer
 - **Tamanho padrão:** compacto, ou mínimo (abre ao passar o mouse).
 - **Monitor e posição:** escolha da tela e arraste da ilha para qualquer ponto do topo.
 - **Pasta das sessões novas:** onde o botão Claude abre o terminal.
-- **Iniciar com o Windows.**
+- **Iniciar com o Windows** (ou com o macOS).
 
 ## Instalação
 
@@ -66,9 +66,21 @@ Em **Configurações → Personalizar**, cada expressão pode usar um tema difer
 
 Requisitos: Windows 10/11 com WebView2 (já incluso no Windows 11) e uma versão do Claude Code com hooks HTTP.
 
+### macOS
+
+1. Baixar o `NEX Island_<versão>_universal.dmg` em [Releases](../../releases) (Apple Silicon e Intel).
+2. Abrir a `.dmg` e arrastar a NEX Island para **Aplicativos**.
+3. Abrir a NEX Island. O app não é assinado pela Apple, então na primeira vez o macOS bloqueia: ir em **Ajustes do Sistema → Privacidade e Segurança**, rolar até o aviso da NEX Island e clicar em **Abrir Mesmo Assim**. É o equivalente ao "O Windows protegeu o computador".
+4. A ilha fica no ícone da barra de menus (não aparece no Dock). Ir em **Configurações** e clicar em **Instalar hooks**, depois reiniciar as sessões do Claude Code.
+5. Para clicar numa sessão e ir até a janela do VS Code ou do Terminal, o macOS pede **Acessibilidade** (Ajustes do Sistema → Privacidade e Segurança → Acessibilidade → ativar a NEX Island) e, uma vez, permissão para controlar o "System Events".
+
+Requisitos: macOS 12 ou mais recente.
+
+Depois de atualizar para uma versão nova, o macOS pode esquecer as permissões (o app não tem assinatura fixa da Apple). Se o clique na sessão parar de funcionar, remover a NEX Island da lista de Acessibilidade (botão **−**) e ativar de novo.
+
 ### Como a conexão funciona
 
-- Na primeira execução, o app cria `%APPDATA%\nex-island\config.json` com a porta (padrão `47823`) e um token aleatório. Dados de versões anteriores em `%APPDATA%\claude-island` são migrados automaticamente para a nova pasta, sem sobrescrever arquivos já existentes.
+- Na primeira execução, o app cria `%APPDATA%\nex-island\config.json` (no macOS, `~/Library/Application Support/nex-island/config.json`) com a porta (padrão `47823`) e um token aleatório. Dados de versões anteriores em `%APPDATA%\claude-island` são migrados automaticamente para a nova pasta, sem sobrescrever arquivos já existentes.
 - **Instalar hooks** grava em `~/.claude/settings.json` hooks HTTP para `http://127.0.0.1:<porta>/hooks/<evento>`, com o cabeçalho `Authorization: Bearer <token>`. Antes de gravar, faz backup em `settings.json.nex-island.bak`.
 - Tudo roda em `127.0.0.1`: nada sai da máquina.
 - Se a porta estiver ocupada, a ilha mostra "Porta ocupada".
@@ -77,7 +89,7 @@ As tarefas ficam em `%APPDATA%\nex-island\tasks.json`. Tarefas concluídas há m
 
 ## Desenvolvimento
 
-Pré-requisitos: Node.js 22+, Rust estável e os [pré-requisitos do Tauri 2 para Windows](https://v2.tauri.app/start/prerequisites/).
+Pré-requisitos: Node.js 22+, Rust estável e os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/) (no Windows, Build Tools do C++ e Windows SDK; no macOS, `xcode-select --install`).
 
 ```bash
 npm install
@@ -90,7 +102,26 @@ No servidor de desenvolvimento (`http://localhost:1420`), as teclas numéricas a
 | --- | --- |
 | `npm test` | Testes do front (Vitest) |
 | `cargo test --workspace` | Testes do núcleo e do app (Rust) |
-| `npm run tauri build` | Gera o instalador em `target/release/bundle/nsis/` |
+| `npm run tauri build` | Gera o instalador em `target/release/bundle/nsis/` (Windows) |
+| `npm run tauri build -- --target universal-apple-darwin` | Gera a `.dmg` em `target/universal-apple-darwin/release/bundle/dmg/` (macOS; antes, `rustup target add aarch64-apple-darwin x86_64-apple-darwin`) |
+
+Cada push numa branch que não seja `main` roda o workflow [`macos.yml`](.github/workflows/macos.yml): testes no Windows e no macOS e uma `.dmg` de teste em **Actions → Build macOS → Artifacts** (`nex-island-macos-dmg`).
+
+### Conferência manual no macOS
+
+O código nativo do macOS não tem teste automático. Antes de publicar, conferir:
+
+- [ ] A ilha fica acima da barra de menus, em todas as mesas e sobre apps em tela cheia; no MacBook com notch, no formato notch, fica logo abaixo do notch.
+- [ ] Trocar a ilha entre a tela do MacBook e um monitor externo (Configurações → Monitor) a coloca na posição e no tamanho certos.
+- [ ] Clicar na ilha não tira o foco do app da frente.
+- [ ] O clique atravessa a parte transparente em volta da ilha.
+- [ ] O formulário de tarefas aceita digitação e Cmd+V; ao fechar, o foco volta ao app anterior.
+- [ ] Aprovar e negar pedidos do Claude.
+- [ ] O alerta de tarefa aparece com a ilha oculta.
+- [ ] O botão Claude abre o Terminal na pasta certa e o hover mostra o uso.
+- [ ] Clicar numa sessão traz para a frente a janela do VS Code e a do Terminal.
+- [ ] Iniciar com o macOS.
+- [ ] Depois de instalar uma versão nova, as permissões continuam (ou o passo de reativar a Acessibilidade resolve).
 
 ### Estrutura
 
@@ -103,7 +134,7 @@ No servidor de desenvolvimento (`http://localhost:1420`), as teclas numéricas a
 
 ## Publicação
 
-O workflow [`release.yml`](.github/workflows/release.yml) roda os testes e publica o instalador em Releases a cada tag `v*`:
+O workflow [`release.yml`](.github/workflows/release.yml) roda os testes no Windows e no macOS e publica o instalador `.exe` e a `.dmg` em Releases a cada tag `v*`:
 
 1. Atualizar a versão em `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml`.
 2. Commitar, criar a tag e enviar:

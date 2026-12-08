@@ -7,7 +7,22 @@ pub struct WindowInfo {
 }
 
 const VSCODE_SUFFIX: &str = "visual studio code";
-const TERMINAL_PROCESS: &str = "windowsterminal.exe";
+const VSCODE_PROCESSES: [&str; 3] = ["code", "code - insiders", "electron"];
+const TERMINAL_PROCESSES: [&str; 3] = ["windowsterminal", "terminal", "iterm2"];
+const TITLE_SEPARATORS: [&str; 2] = [" - ", " — "];
+
+fn process_base(process: &str) -> String {
+    let name = process.to_lowercase();
+    name.strip_suffix(".exe").map(str::to_string).unwrap_or(name)
+}
+
+fn title_segments(title: &str) -> Vec<String> {
+    let mut parts = vec![title.to_lowercase()];
+    for sep in TITLE_SEPARATORS {
+        parts = parts.iter().flat_map(|p| p.split(sep).map(str::to_string).collect::<Vec<_>>()).collect();
+    }
+    parts
+}
 
 pub fn pick_window(windows: &[WindowInfo], project: &str) -> Option<usize> {
     let project = project.trim().to_lowercase();
@@ -15,17 +30,54 @@ pub fn pick_window(windows: &[WindowInfo], project: &str) -> Option<usize> {
         return None;
     }
     let is_vscode_of_project = |w: &WindowInfo| {
-        let title = w.title.to_lowercase();
-        title.ends_with(VSCODE_SUFFIX)
-            && title.split(" - ").any(|part| part.trim_start_matches('●').trim() == project)
+        let is_vscode = w.title.to_lowercase().ends_with(VSCODE_SUFFIX)
+            || VSCODE_PROCESSES.contains(&process_base(&w.process).as_str());
+        is_vscode && title_segments(&w.title).iter().any(|part| part.trim_start_matches('●').trim() == project)
     };
     let is_terminal_of_project = |w: &WindowInfo| {
-        w.process.to_lowercase().ends_with(TERMINAL_PROCESS) && w.title.to_lowercase().contains(&project)
+        TERMINAL_PROCESSES.contains(&process_base(&w.process).as_str()) && w.title.to_lowercase().contains(&project)
     };
     windows
         .iter()
         .position(is_vscode_of_project)
         .or_else(|| windows.iter().position(is_terminal_of_project))
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_lsof_pids(output: &str, own_pid: u32) -> Option<u32> {
+    output
+        .lines()
+        .filter_map(|line| line.strip_prefix('p'))
+        .filter_map(|pid| pid.trim().parse::<u32>().ok())
+        .find(|&pid| pid != own_pid)
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_ps(output: &str) -> HashMap<u32, u32> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let pid = fields.next()?.parse().ok()?;
+            let ppid = fields.next()?.parse().ok()?;
+            Some((pid, ppid))
+        })
+        .collect()
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_window_list(output: &str) -> Vec<(u32, WindowInfo, usize)> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.splitn(4, '\t');
+            let pid = fields.next()?.trim().parse().ok()?;
+            let process = fields.next()?.to_string();
+            let index = fields.next()?.trim().parse().ok()?;
+            let title = fields.next()?.trim().to_string();
+            (!title.is_empty()).then_some((pid, WindowInfo { title, process }, index))
+        })
+        .collect()
 }
 
 pub fn ancestry(pid: u32, parents: &HashMap<u32, u32>) -> Vec<u32> {
@@ -63,7 +115,7 @@ pub fn focus_session(pid: Option<u32>, project: &str) -> bool {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn focus_session(_pid: Option<u32>, _project: &str) -> bool {
     false
 }
@@ -73,9 +125,137 @@ pub fn pid_of_peer(peer: std::net::SocketAddr) -> Option<u32> {
     win::pid_of_local_port(peer.port())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn pid_of_peer(_peer: std::net::SocketAddr) -> Option<u32> {
     None
+}
+
+#[cfg(target_os = "macos")]
+pub fn focus_session(pid: Option<u32>, project: &str) -> bool {
+    if !mac::accessibility_trusted(true) {
+        return false;
+    }
+    let windows = mac::list_windows();
+    let owned: Vec<(u32, WindowInfo)> = windows.iter().map(|(pid, info, _)| (*pid, info.clone())).collect();
+    let by_process = pid.and_then(|pid| pick_session_window(&owned, &ancestry(pid, &mac::parent_map()), project));
+    let infos: Vec<WindowInfo> = owned.into_iter().map(|(_, info)| info).collect();
+    match by_process.or_else(|| pick_window(&infos, project)) {
+        Some(i) => mac::raise(windows[i].0, windows[i].2),
+        None => false,
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn pid_of_peer(peer: std::net::SocketAddr) -> Option<u32> {
+    mac::pid_of_local_port(peer.port())
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn is_automation_denied(stderr: &str) -> bool {
+    stderr.contains("-1743")
+}
+
+/// Why going to a session can't work right now, as a notice (title, detail).
+#[cfg(target_os = "macos")]
+pub fn focus_blocker() -> Option<(&'static str, &'static str)> {
+    if !mac::accessibility_trusted(false) {
+        return Some((
+            "Acessibilidade",
+            "Permita a NEX Island em Privacidade e Segurança → Acessibilidade para ir até a sessão",
+        ));
+    }
+    mac::automation_denied().then_some((
+        "Automação",
+        "Permita a NEX Island controlar o System Events em Privacidade e Segurança → Automação",
+    ))
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn focus_blocker() -> Option<(&'static str, &'static str)> {
+    None
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use super::{is_automation_denied, parse_lsof_pids, parse_ps, parse_window_list, WindowInfo};
+    use objc2_foundation::{NSDictionary, NSNumber, NSString};
+    use std::collections::HashMap;
+    use std::ffi::c_void;
+    use std::process::Command;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static AUTOMATION_DENIED: AtomicBool = AtomicBool::new(false);
+
+    const LIST_WINDOWS: &str = r#"
+set out to ""
+tell application "System Events"
+    repeat with p in (every process whose visible is true)
+        set pid to unix id of p
+        set pname to name of p
+        set i to 0
+        repeat with w in (windows of p)
+            set i to i + 1
+            try
+                set out to out & pid & tab & pname & tab & i & tab & (name of w) & linefeed
+            end try
+        end repeat
+    end repeat
+end tell
+return out
+"#;
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    unsafe extern "C" {
+        fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
+    }
+
+    fn output(program: &str, args: &[&str]) -> Option<String> {
+        let out = Command::new(program).args(args).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
+
+    fn osascript(script: &str) -> Option<String> {
+        let out = Command::new("osascript").args(["-e", script]).output().ok()?;
+        AUTOMATION_DENIED.store(is_automation_denied(&String::from_utf8_lossy(&out.stderr)), Ordering::SeqCst);
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
+
+    pub fn automation_denied() -> bool {
+        AUTOMATION_DENIED.load(Ordering::SeqCst)
+    }
+
+    /// With `prompt`, macOS adds the app to the Accessibility list and shows its own dialog.
+    pub fn accessibility_trusted(prompt: bool) -> bool {
+        let key = NSString::from_str("AXTrustedCheckOptionPrompt");
+        let value = NSNumber::new_bool(prompt);
+        let options = NSDictionary::from_slices(&[&*key], &[&*value]);
+        unsafe { AXIsProcessTrustedWithOptions(objc2::rc::Retained::as_ptr(&options).cast()) }
+    }
+
+    pub fn pid_of_local_port(port: u16) -> Option<u32> {
+        let filter = format!("-iTCP@127.0.0.1:{port}");
+        let out = output("lsof", &["-nP", &filter, "-sTCP:ESTABLISHED", "-Fp"])?;
+        parse_lsof_pids(&out, std::process::id())
+    }
+
+    pub fn parent_map() -> HashMap<u32, u32> {
+        output("ps", &["-axo", "pid=,ppid="]).map(|out| parse_ps(&out)).unwrap_or_default()
+    }
+
+    pub fn list_windows() -> Vec<(u32, WindowInfo, usize)> {
+        osascript(LIST_WINDOWS).map(|out| parse_window_list(&out)).unwrap_or_default()
+    }
+
+    pub fn raise(pid: u32, index: usize) -> bool {
+        let script = format!(
+            "tell application \"System Events\"
+             set p to first process whose unix id is {pid}
+             set frontmost of p to true
+             perform action \"AXRaise\" of window {index} of p
+             end tell"
+        );
+        osascript(&script).is_some()
+    }
 }
 
 #[cfg(windows)]
@@ -307,6 +487,69 @@ mod tests {
     fn returns_none_when_no_ancestor_owns_a_window() {
         let ws = [(3, w("api-mate - Visual Studio Code", "Code.exe"))];
         assert_eq!(pick_session_window(&ws, &[10, 5], "api-mate"), None);
+    }
+
+    #[test]
+    fn mac_vscode_title_with_em_dash() {
+        let ws = [w("main.ts — nex-island", "Code")];
+        assert_eq!(pick_window(&ws, "nex-island"), Some(0));
+    }
+
+    #[test]
+    fn mac_dirty_marker_and_prefix_project() {
+        let ws = [w("a.ts — api-mate", "Code"), w("● b.ts — api", "Code")];
+        assert_eq!(pick_window(&ws, "api"), Some(1));
+    }
+
+    #[test]
+    fn mac_terminal_fallback() {
+        let ws = [w("nex-island — -zsh — 80×24", "Terminal")];
+        assert_eq!(pick_window(&ws, "nex-island"), Some(0));
+    }
+
+    #[test]
+    fn lsof_skips_own_pid() {
+        assert_eq!(parse_lsof_pids("p100\nf5\np200\nf7\n", 100), Some(200));
+    }
+
+    #[test]
+    fn lsof_only_own_pid_is_none() {
+        assert_eq!(parse_lsof_pids("p100\nf5\n", 100), None);
+    }
+
+    #[test]
+    fn lsof_empty_is_none() {
+        assert_eq!(parse_lsof_pids("", 100), None);
+    }
+
+    #[test]
+    fn ps_parses_pairs_and_skips_garbage() {
+        assert_eq!(parse_ps("  1     0\n 50  1\nbad\n"), HashMap::from([(1, 0), (50, 1)]));
+    }
+
+    #[test]
+    fn detects_automation_denied() {
+        assert!(is_automation_denied(
+            "execution error: Not authorized to send Apple events to System Events. (-1743)"
+        ));
+        assert!(!is_automation_denied("execution error: Can't get window 3. (-1719)"));
+        assert!(!is_automation_denied(""));
+    }
+
+    #[test]
+    fn parses_window_list_lines() {
+        let out = "512\tCode\t1\tmain.ts — nex-island\n512\tCode\t2\t\nbad\n77\tTerminal\t1\tzsh\n";
+        let parsed: Vec<(u32, String, String, usize)> = parse_window_list(out)
+            .into_iter()
+            .map(|(pid, info, index)| (pid, info.title, info.process, index))
+            .collect();
+        assert_eq!(
+            parsed,
+            vec![
+                (512, "main.ts — nex-island".to_string(), "Code".to_string(), 1),
+                (77, "zsh".to_string(), "Terminal".to_string(), 1),
+            ]
+        );
     }
 
     #[test]
