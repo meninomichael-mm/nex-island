@@ -1,6 +1,6 @@
 import type { AlertView, DecisionView, IslandSnapshot, SessionView, Task, UsageView } from '../types';
 
-const session = (state: SessionView['state'], title: string, detail: string, project = 'api-mate'): SessionView => ({
+const session = (state: SessionView['state'], title: string, detail: string, project = 'api-orders'): SessionView => ({
   sessionId: `s-${project}`,
   project,
   state,
@@ -35,9 +35,9 @@ export const samples: Record<string, IslandSnapshot> = {
   },
   decide: {
     face: 'surprised',
-    primary: session('surprised', 'Preciso de você', '', 'portal-mate'),
+    primary: session('surprised', 'Preciso de você', '', 'web-dashboard'),
     decisions: [
-      decision('d1', 'portal-mate', 'Bash', 'npm install'),
+      decision('d1', 'web-dashboard', 'Bash', 'npm install'),
       decision('d2', 'api-store', 'Write', 'C:\\Users\\x\\api-store\\src\\app.ts'),
     ],
     sessions: 2, alerts: [], overdue: false

@@ -5,7 +5,7 @@ import { render, type IslandActions } from './render';
 import { initialUiState, PILL_SIZE, type UiState } from './ui-state';
 import { CLASSIC_THEMES } from './themes';
 
-const decision = (id: string, project = 'api-mate'): DecisionView => ({
+const decision = (id: string, project = 'api-orders'): DecisionView => ({
   id,
   sessionId: `s-${id}`,
   project,
@@ -59,7 +59,7 @@ const contentHeight = (px: number) =>
 
 const claudeSession = (state: SessionView['state']): SessionView => ({
   sessionId: 's1',
-  project: 'api-mate',
+  project: 'api-orders',
   state,
   source: 'claude',
   title: '',
@@ -102,11 +102,11 @@ describe('render', () => {
     const snap: IslandSnapshot = {
       face: 'surprised',
       primary: null,
-      decisions: [decision('a'), decision('b', 'portal-mate')],
+      decisions: [decision('a'), decision('b', 'web-dashboard')],
       sessions: 2, alerts: [], overdue: false
     };
     render(root, snap, { ...expanded, decisionIndex: 1 }, actions);
-    expect(root.querySelector('.tag')?.textContent).toBe('portal-mate');
+    expect(root.querySelector('.tag')?.textContent).toBe('web-dashboard');
     expect(root.querySelector('.detail')?.textContent).toContain('cmd b');
     (root.querySelector('[data-action="approve"]') as HTMLButtonElement).click();
     expect(actions.approve).toHaveBeenCalledWith('b');
@@ -114,10 +114,10 @@ describe('render', () => {
   });
 
   it('shows the tool as a subtitle above the readable text', () => {
-    render(root, { ...asking, decisions: [{ ...decision('a'), toolName: 'mcp__jira__update_issue', summary: 'issue: MATE-1' }] }, expanded, makeActions());
+    render(root, { ...asking, decisions: [{ ...decision('a'), toolName: 'mcp__jira__update_issue', summary: 'issue: PROJ-1' }] }, expanded, makeActions());
     expect(root.querySelector<HTMLElement>('.subtitle')!.hidden).toBe(false);
     expect(root.querySelector('.subtitle')!.textContent).toBe('jira · update_issue');
-    expect(root.querySelector('.detail')!.textContent).toBe('issue: MATE-1');
+    expect(root.querySelector('.detail')!.textContent).toBe('issue: PROJ-1');
     render(root, asking, expanded, makeActions());
     expect(root.querySelector('.subtitle')!.textContent).toBe('Bash');
     render(root, withSession('thinking'), expanded, makeActions());
@@ -156,7 +156,7 @@ describe('render', () => {
   });
 
   it('hides the project tag while idle or sleeping and shows it while working', () => {
-    const session = { sessionId: 's1', project: 'api-mate', source: 'claude' as const, title: '', detail: '', updatedAt: 1 };
+    const session = { sessionId: 's1', project: 'api-orders', source: 'claude' as const, title: '', detail: '', updatedAt: 1 };
     const tag = () => root.querySelector<HTMLElement>('.tag')!;
     render(root, { face: 'idle', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(tag().textContent).toBe('');
@@ -164,7 +164,7 @@ describe('render', () => {
     render(root, { face: 'sleeping', primary: { ...session, state: 'idle' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
     expect(tag().hidden).toBe(true);
     render(root, { face: 'thinking', primary: { ...session, state: 'thinking' }, decisions: [], sessions: 1, alerts: [], overdue: false }, expanded, makeActions());
-    expect(tag().textContent).toBe('api-mate');
+    expect(tag().textContent).toBe('api-orders');
     expect(tag().hidden).toBe(false);
   });
 

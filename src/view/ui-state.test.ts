@@ -23,7 +23,7 @@ import {
 const decision = (id: string): DecisionView => ({
   id,
   sessionId: 's1',
-  project: 'api-mate',
+  project: 'api-orders',
   toolName: 'Bash',
   summary: 'npm install',
   createdAt: 1,
