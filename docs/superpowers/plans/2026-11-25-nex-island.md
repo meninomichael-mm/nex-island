@@ -149,7 +149,7 @@ Store rules (spec table): SessionStart → Idle; UserPromptSubmit → Thinking; 
 
 - [ ] **Step 1: Write failing tests** (`payload.rs` and `store.rs`):
   ```rust
-  parse_bash_permission_request()      // tool_name "Bash", summary == command, project "api-mate" from cwd "C:\\Users\\x\\api-mate"
+  parse_bash_permission_request()      // tool_name "Bash", summary == command, project "api-orders" from cwd "C:\\Users\\x\\api-orders"
   parse_cwd_with_trailing_separator()  // "C:\\a\\b\\" → "b"
   parse_unknown_event_returns_none()
   parse_missing_session_id_returns_none()

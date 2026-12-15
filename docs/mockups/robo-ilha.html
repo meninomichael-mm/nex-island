@@ -113,7 +113,7 @@
     <div id="island" class="island compact s-idle">
       <div class="face"><div class="face-inner"><div class="eye"></div><div class="eye"></div><div class="mouth"></div><span class="zz">z</span></div></div>
       <div class="info">
-        <div><span class="tag" id="tag">MATE</span> <span class="title" id="title">Tudo tranquilo</span></div>
+        <div><span class="tag" id="tag">NEX</span> <span class="title" id="title">Tudo tranquilo</span></div>
         <div class="detail" id="detail"></div>
         <div class="actions" id="actions"></div>
       </div>
@@ -156,12 +156,12 @@
 <script>
   const island = document.getElementById('island');
   const content = {
-    idle:     { tag:'MATE', title:'Tudo tranquilo', detail:'Nenhuma sessão ativa agora.', actions:[] },
-    thinking: { tag:'api-mate', title:'Trabalhando…', detail:'Ajustando a migration de aprovação de movimentos.', actions:[] },
-    happy:    { tag:'api-mate', title:'Pronto!', detail:'Prompt finalizado em 3m12s.', actions:['open'] },
-    decide:   { tag:'portal-mate', title:'Preciso de você', detail:'Posso rodar <code>npm install</code> no portal-mate?', actions:['ok','no','open'] },
+    idle:     { tag:'NEX', title:'Tudo tranquilo', detail:'Nenhuma sessão ativa agora.', actions:[] },
+    thinking: { tag:'api-orders', title:'Trabalhando…', detail:'Ajustando a migration de aprovação de movimentos.', actions:[] },
+    happy:    { tag:'api-orders', title:'Pronto!', detail:'Prompt finalizado em 3m12s.', actions:['open'] },
+    decide:   { tag:'web-dashboard', title:'Preciso de você', detail:'Posso rodar <code>npm install</code> no web-dashboard?', actions:['ok','no','open'] },
     error:    { tag:'api-store', title:'Deu ruim', detail:'Os testes falharam (3 de 42).', actions:['open'] },
-    sleeping: { tag:'MATE', title:'Zzz', detail:'Sem atividade há 40 min.', actions:[] },
+    sleeping: { tag:'NEX', title:'Zzz', detail:'Sem atividade há 40 min.', actions:[] },
   };
   const labels = { ok:['btn-ok','Aprovar'], no:['btn-no','Negar'], open:['btn-open','Abrir sessão'] };
   function setState(s){
