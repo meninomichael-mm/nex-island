@@ -1,30 +1,65 @@
+<div align="center">
+
+<img src="docs/images/hero.gif" alt="NEX Island mostrando as expressões: ocioso, pensando, pronto, precisa de você, erro e dormindo" width="720">
+
 # NEX Island
 
-Uma "ilha" no topo da tela do Windows e do macOS, no estilo Dynamic Island, com um rostinho animado que mostra o que as sessões do Claude Code estão fazendo. Pela própria ilha dá para aprovar ou negar pedidos de permissão e acompanhar uma lista de tarefas com alertas, sem trocar de janela.
+**Uma ilha no topo da tela, no estilo Dynamic Island, que mostra em tempo real o que o Claude Code está fazendo.**<br>
+Aprove pedidos, acompanhe tarefas e veja o uso do plano sem trocar de janela.
 
-![Ilha no tamanho compacto](docs/images/compact.png)
+![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-12%2B-000000?logo=apple&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-núcleo-DEA584?logo=rust&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-front-3178C6?logo=typescript&logoColor=white)
+[![Release](https://img.shields.io/github/v/release/meninomichael-mm/nex-island?color=d97757)](../../releases)
 
-## O que faz
+[Instalação](#instalação) · [Funcionalidades](#funcionalidades) · [Temas](#temas-de-expressão) · [Desenvolvimento](#desenvolvimento)
+
+</div>
+
+---
+
+## Funcionalidades
+
+| | |
+| --- | --- |
+| 🙂 **Rosto que reage** | Seis expressões acompanham o estado das sessões: ocioso, pensando, pronto, precisa de você, erro e dormindo. |
+| ✅ **Aprova pela ilha** | Pedidos de permissão aparecem em texto legível, com **Aprovar**, **Negar** e **Abrir sessão**. |
+| ⏰ **Tarefas com alerta** | Lista do dia com criação rápida e alerta que abre a ilha na hora certa, mesmo oculta. |
+| 📊 **Uso do plano** | Passe o mouse no botão Claude para ver a sessão de 5 horas e o limite semanal. |
+| 🎭 **8 temas** | Cada expressão pode ter um tema próprio: Clássico, Natal, Pixel retrô, Gatinho, Nezuko, Muzan, Douma e Madara. |
+| 🔒 **100% local** | Tudo roda em `127.0.0.1`. Nada sai da máquina. |
 
 ### Acompanha o Claude Code
 
-A expressão do rosto muda com o estado das sessões: ocioso, pensando, pronto, precisa de você, erro e dormindo. Ao lado do rosto aparecem o projeto e o que está acontecendo.
+A expressão do rosto muda com o estado das sessões. Ao lado dele aparecem o projeto e o que está acontecendo.
+
+<p align="center">
+  <img src="docs/images/compact.png" alt="Ilha no tamanho compacto" width="520">
+</p>
 
 ### Aprova ou nega pela ilha
 
 Quando o Claude pede permissão, a ilha abre com o pedido em texto legível. A ferramenta aparece em letra pequena acima da descrição (Bash, Write, WebFetch, AskUserQuestion…). Com vários pedidos ao mesmo tempo, as setas navegam entre eles.
 
-![Pedido de permissão](docs/images/approval.png)
+<p align="center">
+  <img src="docs/images/approval.gif" alt="Pedido de permissão com navegação entre pedidos" width="720">
+</p>
 
 ### Tarefas com alerta
 
 No tamanho compacto, o botão ☰ abre a lista do dia, com navegação entre dias e criação de tarefas (nome, descrição, data, horário e antecedência do alerta). Marcar o círculo conclui ou reabre a tarefa.
 
-![Lista de tarefas](docs/images/tasks.png)
+<p align="center">
+  <img src="docs/images/tasks.gif" alt="Lista de tarefas: concluir, navegar entre dias e criar uma tarefa" width="720">
+</p>
 
 No horário do alerta a ilha aparece, mesmo se estiver oculta, com **Depois** (adia e marca como atrasada) e **Confirmar** (conclui a tarefa). Pedidos do Claude têm prioridade sobre alertas.
 
-![Alerta de tarefa](docs/images/alert.png)
+<p align="center">
+  <img src="docs/images/alert.gif" alt="Alerta de tarefa com os botões Depois e Confirmar" width="720">
+</p>
 
 ### Botão Claude
 
@@ -33,11 +68,19 @@ No tamanho compacto, o botão com o logo do Claude (ao lado do ☰):
 - **Clique:** abre uma aba nova no Windows Terminal rodando `claude` na pasta configurada (padrão `Documents\GitHub`). Sem Windows Terminal, abre um console comum. No macOS, abre o Terminal na pasta configurada (padrão `~/Documents/GitHub`).
 - **Mouse parado em cima (meio segundo):** a ilha expande e mostra o uso do plano — sessão atual (janela de 5 horas) e semanal de todos os modelos, com o percentual e quando cada limite zera. Azul até 79%, laranja de 80% a 94%, vermelho a partir de 95%. O painel também tem o botão "Nova sessão".
 
+<p align="center">
+  <img src="docs/images/usage.gif" alt="Painel de uso do plano ao passar o mouse no botão Claude" width="720">
+</p>
+
 O uso vem do mesmo endpoint que o `/usage` do Claude Code consulta, autenticado com o login de `~/.claude/.credentials.json` (no macOS, do Chaveiro, item "Claude Code-credentials"; na primeira vez o macOS pergunta se libera o acesso: clicar em **Sempre permitir**). O token é lido só localmente e enviado só para a Anthropic; o resultado fica em cache por 2 minutos. O endpoint não é documentado: se mudar, a ilha mostra "Uso indisponível" e o clique continua funcionando.
 
 ### Temas de expressão
 
 Em **Configurações → Personalizar**, cada expressão pode usar um tema diferente, ou o mesmo tema para todas com "Aplicar a todas".
+
+<p align="center">
+  <img src="docs/images/themes.gif" alt="Temas alternando na mesma expressão" width="720">
+</p>
 
 | Tema | Grupo |
 | --- | --- |
@@ -45,9 +88,9 @@ Em **Configurações → Personalizar**, cada expressão pode usar um tema difer
 | Nezuko, Muzan, Douma | Kimetsu no Yaiba |
 | Madara | Naruto |
 
-![Temas Clássico, Natal, Pixel retrô e Gatinho](docs/images/themes.png)
+![Temas Clássico, Natal, Pixel retrô e Gatinho em todas as expressões](docs/images/themes.png)
 
-![Temas Nezuko, Muzan, Douma e Madara](docs/images/anime-themes.png)
+![Temas Nezuko, Muzan, Douma e Madara em todas as expressões](docs/images/anime-themes.png)
 
 ### Configurações
 
@@ -96,7 +139,7 @@ npm install
 npm run tauri dev
 ```
 
-No servidor de desenvolvimento (`http://localhost:1420`), as teclas numéricas alternam entre estados de exemplo da ilha (a lista aparece no console).
+No servidor de desenvolvimento (`http://localhost:1420`) a ilha roda em modo demonstração, sem o app nativo: as teclas `1` a `8` alternam entre estados de exemplo (ocioso, pensando, pronto, pedido de permissão, erro, dormindo, alerta e atrasada), e as tarefas de exemplo podem ser concluídas e criadas. É o modo usado para gerar as imagens e GIFs deste README.
 
 | Comando | O que faz |
 | --- | --- |
