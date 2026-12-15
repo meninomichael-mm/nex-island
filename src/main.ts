@@ -38,6 +38,7 @@ let snap: IslandSnapshot = { face: 'idle', primary: null, decisions: [], session
 let tasks: Task[] = [];
 let formError = '';
 let usage: UsageView | null = null;
+let devTasks: Task[] | undefined;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -46,7 +47,23 @@ const today = () => isoDate(new Date());
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | undefined> {
   if (!isTauri) {
     console.info('[dev] invoke', cmd, args);
-    if (cmd === 'list_tasks') return sampleTasks(today(), isoDate(new Date(Date.now() - 86_400_000))) as T;
+    if (cmd === 'list_tasks') {
+      devTasks ??= sampleTasks(today(), isoDate(new Date(Date.now() - 86_400_000)));
+      const date = args?.date as string;
+      return devTasks.filter((t) => (date === today() ? t.date <= date : t.date === date)) as T;
+    }
+    if (cmd === 'set_task_done' && devTasks) {
+      const task = devTasks.find((t) => t.id === args?.id);
+      if (task) task.doneAt = args?.done ? Date.now() : null;
+      return undefined;
+    }
+    if (cmd === 'save_task' && devTasks) {
+      const input = args?.input as TaskInput;
+      const id = input.id ?? `dev-${devTasks.length}`;
+      const task: Task = { ...input, id, source: 'manual', doneAt: null, alertAckAt: null, createdAt: Date.now() };
+      devTasks = [...devTasks.filter((t) => t.id !== id), task];
+      return task as T;
+    }
     if (cmd === 'get_usage') return sampleUsage(new Date()) as T;
     return undefined;
   }
