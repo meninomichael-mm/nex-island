@@ -2,7 +2,7 @@
 name: NEX Island
 description: Install, verify and repair the Claude Code hooks used by the NEX Island desktop companion, using a bundled script that backs up settings.json first. Use when the user asks to connect NEX Island to Claude Code, when sessions or permission requests do not show up in the island, or when hooks look stale after a port or token change.
 summary: Inspect, install, refresh and remove the local Claude Code hooks that feed the NEX Island desktop companion, with an automatic settings backup and a clear MONITORING / CONFIGURED / BLOCKED verdict.
-version: 1.0.0
+version: 1.0.1
 tags: [claude-code, hooks, desktop, windows, macos, troubleshooting]
 keywords: [nex island, claude code hooks, settings.json, permission requests, dynamic island, loopback hooks]
 use_cases:

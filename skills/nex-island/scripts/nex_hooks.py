@@ -52,7 +52,7 @@ def prefix(port):
 def load_object(path):
     if not path.exists():
         return None
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     if not text.strip():
         return {}
     try:
@@ -130,7 +130,7 @@ def save_with_backup(path, root):
     if path.exists() and not backup.exists():
         shutil.copy2(path, backup)
     path.write_text(json.dumps(root, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return backup
+    return str(backup) if backup.exists() else None
 
 
 def read_app_config(path):
@@ -186,6 +186,7 @@ def build_report(app_config_path, settings_path):
     }
     try:
         app = read_app_config(app_config_path)
+        report["app_config_found"] = app is not None
         root = load_object(settings_path)
     except ValueError as error:
         report.update(
@@ -252,7 +253,7 @@ def run_install(app_config_path, settings_path, dry_run):
         groups.append(our_group(event, app["port"], app["token"]))
     result = {"action": "install", "port": app["port"], "events": EVENTS, "dry_run": dry_run}
     if not dry_run:
-        result["backup"] = str(save_with_backup(settings_path, root))
+        result["backup"] = save_with_backup(settings_path, root)
     return result
 
 
@@ -268,7 +269,7 @@ def run_uninstall(app_config_path, settings_path, port, dry_run):
     changed = json.dumps(root, sort_keys=True) != before
     result = {"action": "uninstall", "port": port, "changed": changed, "dry_run": dry_run}
     if changed and not dry_run:
-        result["backup"] = str(save_with_backup(settings_path, root))
+        result["backup"] = save_with_backup(settings_path, root)
     return result
 
 
